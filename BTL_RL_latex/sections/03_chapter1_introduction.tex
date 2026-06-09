@@ -1,0 +1,44 @@
+% ============================================================
+% CHƯƠNG 1: TỔNG QUAN
+% ============================================================
+\chapter{Tổng quan}
+\label{chap:introduction}
+
+\section{Đặt vấn đề}
+\label{sec:problem}
+
+Bài toán người du lịch (Traveling Salesperson Problem - TSP) là một trong những bài toán tối ưu hóa tổ hợp (combinatorial optimization) nổi tiếng và kinh điển nhất trong khoa học máy tính cũng như vận trù học. Được phát biểu một cách đơn giản: "Cho một danh sách các thành phố và khoảng cách giữa từng cặp thành phố, đâu là chu trình ngắn nhất đi qua mỗi thành phố đúng một lần và quay trở về điểm xuất phát?". 
+
+Sự hấp dẫn của bài toán không nằm ở cách phát biểu, mà nằm ở độ phức tạp tính toán khổng lồ của nó. TSP được chứng minh là thuộc lớp bài toán NP-Hard. Điều này có nghĩa là, khi số lượng thành phố $N$ tăng lên, không có một thuật toán nào (được biết đến hiện tại) có thể giải quyết bài toán với thời gian đa thức (polynomial time). Cụ thể, số lượng các chu trình có thể có đối với $N$ thành phố là $\frac{(N-1)!}{2}$. Với $N=20$, số lượng cách đi đã xấp xỉ $6 \times 10^{16}$, và việc thử tất cả các trường hợp (Brute-force) bằng siêu máy tính cũng trở nên bất khả thi.
+
+Trong thực tiễn, việc giải quyết bài toán TSP và các biến thể của nó (như bài toán định tuyến phương tiện - VRP) đóng vai trò sống còn trong chuỗi cung ứng, logistics, sản xuất bảng mạch điện tử (PCB), và lập lịch mạng lưới máy tính. Theo truyền thống, các kỹ sư sử dụng các thuật toán chính xác (Exact Algorithms) như Quy hoạch động (Dynamic Programming), hoặc Nhánh và Cận (Branch and Bound). Tuy nhiên, các phương pháp này không thể xử lý nổi đồ thị có kích thước lớn (chẳng hạn từ 100 thành phố trở lên). Thay vào đó, các phương pháp Heuristics (cảm tính) hoặc Meta-heuristics (ví dụ: Thuật toán di truyền, Tối ưu bầy đàn) thường được sử dụng để tìm kiếm lời giải "đủ tốt" trong một khoảng thời gian chấp nhận được. Thế nhưng, các thuật toán Heuristics lại yêu cầu sự can thiệp và thiết kế thủ công tinh vi của con người cho từng loại bài toán cụ thể, và chúng thường thiếu đi sự linh hoạt khi tính chất dữ liệu thay đổi.
+
+Gần đây, sự bùng nổ của Trí Tuệ Nhân Tạo (AI), đặc biệt là Học Sâu (Deep Learning) đã mở ra một kỷ nguyên mới. Việc kết hợp Học Máy để giải quyết các bài toán tối ưu hóa tổ hợp là một hướng đi đột phá. Hai nhánh chính đang thu hút được rất nhiều sự quan tâm là:
+\begin{enumerate}
+    \item \textbf{Học bắt chước (Imitation Learning - IL):} Mô hình AI học cách bắt chước các quyết định từ một thuật toán Chuyên gia (Expert) được con người lập trình sẵn. Phương pháp này tận dụng khả năng biểu diễn mạnh mẽ của mạng Neural để nội suy ra các "luật" giải quyết bài toán.
+    \item \textbf{Học tăng cường (Reinforcement Learning - RL):} Khác với học bắt chước, học tăng cường không cần tới một thuật toán chuyên gia. Mô hình AI tự tương tác với môi trường, thử nghiệm các chu trình và nhận lại "Phần thưởng" (Reward) tương ứng với độ ngắn của quãng đường. Qua hàng triệu lần tự sửa sai, AI có thể khám phá ra những chiến lược tối ưu mà con người chưa từng nghĩ tới.
+\end{enumerate}
+
+\section{Mục tiêu đồ án}
+\label{sec:objectives}
+
+Nhận thấy tiềm năng to lớn của AI trong lĩnh vực tối ưu hóa, đồ án này được thực hiện với các mục tiêu cụ thể như sau:
+\begin{itemize}[noitemsep]
+    \item Xây dựng một đường ống (pipeline) nghiên cứu hoàn chỉnh, từ khâu sinh dữ liệu, tiền xử lý, huấn luyện cho tới kiểm thử trên bài toán TSP Euclid (các thành phố nằm trên mặt phẳng 2D tọa độ).
+    \item Thiết kế và cài đặt một kiến trúc mạng Neural chuyên biệt dạng \textit{Pointer Network} tích hợp cơ chế Attention để xử lý thứ tự chuỗi.
+    \item Huấn luyện mô hình giải TSP theo hai cơ chế song song: Học bắt chước (Imitation Learning) dựa trên thuật toán Nearest Neighbor, và Học Tăng Cường (Reinforcement Learning) dựa trên phương pháp REINFORCE kết hợp Self-Critical Baseline.
+    \item Đánh giá chuyên sâu, so sánh đối chiếu về độ chính xác (chiều dài đường đi), và thời gian thực thi (latency) giữa các mô hình học máy với các thuật toán truyền thống (Nearest Neighbor, 2-opt) trên tập dữ liệu mô phỏng và trên thư viện dữ liệu tiêu chuẩn toàn cầu (TSPLIB).
+\end{itemize}
+
+Thông qua đó, đồ án hy vọng cung cấp một cái nhìn rõ nét và khoa học nhất về năng lực của các mạng Neural khi bước chân vào lãnh địa của toán tối ưu tổ hợp.
+
+\section{Phạm vi nghiên cứu}
+\label{sec:scope}
+
+Để đảm bảo tính khả thi và tập trung, đồ án giới hạn phạm vi nghiên cứu như sau:
+\begin{itemize}[noitemsep]
+    \item \textbf{Loại bài toán:} Euclidean TSP 2D đối xứng. Khoảng cách giữa các nút là khoảng cách hình học Euclid tuyến tính.
+    \item \textbf{Dữ liệu huấn luyện:} Mạng lưới các thành phố ngẫu nhiên có kích thước đa dạng từ nhỏ đến trung bình: $N \in \{20, 30, 40, 50\}$. Tọa độ thành phố được phân phối đều (Uniform Distribution) trong không gian $[0, 1] \times [0, 1]$.
+    \item \textbf{Dữ liệu kiểm thử:} Sử dụng các mốc benchmark thực tế từ TSPLIB bao gồm \texttt{eil51} (51 thành phố) và \texttt{berlin52} (52 thành phố).
+    \item \textbf{Môi trường công nghệ:} Toàn bộ hệ thống được lập trình bằng ngôn ngữ Python, sử dụng thư viện Tensor tính toán PyTorch, khai thác sức mạnh của GPU để tăng tốc huấn luyện thông qua kỹ thuật huấn luyện theo lô (Batch Processing).
+\end{itemize}

@@ -1,0 +1,362 @@
+% ============================================================
+% CHƯƠNG 3: PHƯƠNG PHÁP ĐỀ XUẤT
+% ============================================================
+\chapter{Phương pháp đề xuất}
+\label{chap:methodology}
+
+\section{Tổng quan hệ thống}
+\label{sec:system_overview}
+
+Hệ thống nhận dạng cảm xúc giọng nói được xây dựng gồm hai giai đoạn chính: (1) Trích xuất đặc trưng từ tín hiệu âm thanh thô thành Log-Spectrogram, và (2) Huấn luyện mô hình CNN phân loại cảm xúc. Hình~\ref{fig:system_pipeline} mô tả tổng quan luồng xử lý dữ liệu.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        node distance=0.6cm and 0.4cm,
+        block/.style={
+            draw,
+            rectangle,
+            rounded corners=4pt,
+            align=center,
+            fill=blue!5,
+            draw=blue!60!black,
+            font=\small,
+            minimum height=1.1cm,
+            minimum width=2.4cm,
+            thick
+        },
+        input/.style={
+            draw,
+            rectangle,
+            rounded corners=8pt,
+            align=center,
+            fill=green!10,
+            draw=green!60!black,
+            font=\small\bfseries,
+            minimum height=1.1cm,
+            minimum width=2.2cm,
+            thick
+        },
+        data/.style={
+            draw,
+            rectangle,
+            align=center,
+            fill=yellow!10,
+            draw=yellow!60!black,
+            font=\small,
+            minimum height=1.1cm,
+            minimum width=2.2cm,
+            thick
+        },
+        output/.style={
+            draw,
+            rectangle,
+            rounded corners=8pt,
+            align=center,
+            fill=red!10,
+            draw=red!60!black,
+            font=\small\bfseries,
+            minimum height=1.1cm,
+            minimum width=2.2cm,
+            thick
+        },
+        arrow/.style={
+            ->,
+            >=stealth,
+            thick,
+            draw=black!70
+        }
+    ]
+        % Row 1: Feature Extraction
+        \node (audio) [input] {Tín hiệu .wav\\(16 kHz)};
+        \node (preemp) [block, right=of audio] {Bộ lọc tiền nhấn\\(Pre-emphasis)};
+        \node (stft) [block, right=of preemp] {Biến đổi STFT\\(Cửa sổ Hamming)};
+        \node (log) [block, right=of stft] {Log-scale (dB)\\200 băng tần};
+        \node (spec) [data, right=of log] {Log-Spectrogram\\($200 \times T$)};
+
+        % Row 2: Preprocessing & Classification
+        \node (seg) [block, below=of audio, yshift=-1.0cm] {Phân đoạn \& Đệm\\($200 \times 300$)};
+        \node (norm) [block, right=of seg] {MinMax \& 3-ch\\(Pseudo-RGB)};
+        \node (resize) [block, right=of norm] {Resize \& Z-Score\\($3 \times 256 \times 256$)};
+        \node (cnn) [block, right=of resize] {Huấn luyện CNN\\(Transfer Learning)};
+        \node (output) [output, right=of cnn] {Phân loại\\4 cảm xúc};
+
+        % Connections
+        \draw [arrow] (audio) -- (preemp);
+        \draw [arrow] (preemp) -- (stft);
+        \draw [arrow] (stft) -- (log);
+        \draw [arrow] (log) -- (spec);
+        \draw [arrow] (spec.south) -- ++(0,-0.5) -| (seg.north);
+        \draw [arrow] (seg) -- (norm);
+        \draw [arrow] (norm) -- (resize);
+        \draw [arrow] (resize) -- (cnn);
+        \draw [arrow] (cnn) -- (output);
+    \end{tikzpicture}
+    \caption{Sơ đồ tổng quan luồng xử lý dữ liệu và huấn luyện hệ thống}
+    \label{fig:system_pipeline}
+\end{figure}
+
+Luồng xử lý dữ liệu đầy đủ của hệ thống được mô tả theo sơ đồ sau:
+
+\begin{equation*}
+\text{.wav (16kHz)} \xrightarrow{\text{Pre-emphasis}} x_{\text{flt}}(t) \xrightarrow{\text{STFT}} A(f, t) \xrightarrow{\text{Log (dB)}} S_{\text{dB}}(200 \times T)
+\end{equation*}
+\begin{equation*}
+\xrightarrow{\text{Segment + Pad}} (200 \times 300) \xrightarrow{\text{Normalize + 3ch}} (3 \times 200 \times 300) \xrightarrow{\text{Resize + Z-Score}} (3 \times 256 \times 256)
+\end{equation*}
+
+
+\section{Bộ dữ liệu IEMOCAP}
+\label{sec:iemocap_dataset}
+
+\subsection{Giới thiệu}
+
+Bộ dữ liệu \textbf{IEMOCAP (Interactive Emotional Dyadic Motion Capture)} được thu thập bởi phòng thí nghiệm SAIL thuộc Đại học Nam California (USC), công bố năm 2008 \cite{busso2008}. Đây là bộ dữ liệu chuẩn mực và phổ biến nhất trên thế giới dùng để nghiên cứu nhận dạng cảm xúc đa phương thức.
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Quy mô:} Khoảng 12 giờ dữ liệu, bao gồm: âm thanh (audio), video khuôn mặt, chuyển động cơ thể (motion capture) và văn bản hội thoại (transcriptions).
+    \item \textbf{Đối tượng:} 10 diễn viên chuyên nghiệp (5 Nam, 5 Nữ), chia thành 5 cặp đối thoại theo Session (Session 1 đến Session 5).
+    \item \textbf{Kịch bản:}
+    \begin{itemize}[noitemsep]
+        \item \textit{Improvised (Ngẫu hứng):} Diễn viên diễn xuất tự nhiên dựa trên tình huống giả lập.
+        \item \textit{Scripted (Kịch bản):} Diễn xuất theo lời thoại viết sẵn.
+    \end{itemize}
+    \item \textbf{Đánh giá:} Mỗi câu nói được đánh giá bởi ít nhất 3 chuyên gia, nhãn cuối cùng theo biểu quyết đa số.
+\end{itemize}
+
+\subsection{Lọc dữ liệu}
+
+Để đảm bảo tính tự nhiên và sự tập trung của mô hình, dữ liệu được lọc theo các tiêu chí:
+
+\begin{enumerate}[noitemsep]
+    \item \textbf{Chỉ lấy dữ liệu ngẫu hứng (Improvised):} Phản ánh chân thực cao độ và ngữ điệu tự nhiên.
+    \item \textbf{Lọc 4 lớp cảm xúc chính:} \texttt{ang} (Anger), \texttt{sad} (Sadness), \texttt{hap} (Happiness), \texttt{neu} (Neutral). Các nhãn không đồng thuận (\texttt{xxx}) hoặc cảm xúc khác bị loại bỏ.
+    \item \textbf{Không gộp nhãn Excited:} Khác với một số nghiên cứu gộp \textit{Excited} vào \textit{Happiness}, đồ án giữ \textit{Happiness} độc lập, làm tăng tính thách thức.
+\end{enumerate}
+
+\subsection{Thống kê dữ liệu sau lọc}
+
+Sau khi lọc, tổng số câu nói thu được là \textbf{2.280 câu}:
+
+\begin{table}[H]
+\centering
+\caption{Thống kê phân bổ mẫu theo nhãn cảm xúc (cấp câu nói)}
+\label{tab:data_distribution}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Nhãn cảm xúc} & \textbf{Số câu nói} & \textbf{Tỉ lệ (\%)} & \textbf{Vai trò} \\
+\midrule
+Neutral (Bình thường) & 1.099 & 48,2 & Lớp đa số \\
+Sadness (Buồn bã) & 608 & 26,7 & -- \\
+Anger (Tức giận) & 289 & 12,7 & Lớp thiểu số \\
+Happiness (Vui vẻ) & 284 & 12,5 & Lớp thiểu số nhất \\
+\midrule
+\textbf{Tổng cộng} & \textbf{2.280} & \textbf{100,0} & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{data_distribution.png}
+    \caption{Biểu đồ phân bổ mẫu theo nhãn cảm xúc và theo speaker}
+    \label{fig:data_distribution}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{speaker_distribution.png}
+    \caption{Phân bổ mẫu theo từng speaker trong 5 Session}
+    \label{fig:speaker_distribution}
+\end{figure}
+
+Sự chênh lệch giữa lớp đa số (\textit{Neutral}: 48,2\%) và lớp thiểu số nhất (\textit{Happiness}: 12,5\%) lên đến gần \textbf{4 lần}, đặt ra thách thức lớn cho mô hình phân loại.
+
+
+\section{Quy trình tiền xử lý dữ liệu}
+\label{sec:preprocessing}
+
+\subsection{Bước 1: Trích xuất đặc trưng Log-Spectrogram}
+
+Quy trình trích xuất đặc trưng được thực hiện qua module \texttt{features\_extraction/} sử dụng thư viện \texttt{librosa} \cite{mcfee2015}:
+
+\begin{enumerate}[noitemsep]
+    \item \textbf{Resampling:} Chuẩn hóa tần số lấy mẫu về $16\,\text{kHz}$.
+    \item \textbf{Pre-emphasis:} Áp dụng bộ lọc tiền nhấn với $\alpha = 0.97$.
+    \item \textbf{STFT:} Biến đổi Fourier ngắn hạn với cửa sổ Hamming ($40\,\text{ms}$), bước trượt $10\,\text{ms}$, $N_{\text{FFT}} = 800$.
+    \item \textbf{Log-scale:} Chuyển biên độ sang thang decibel.
+    \item \textbf{Lọc tần số:} Giữ lại 200 băng tần số thấp nhất.
+\end{enumerate}
+
+\subsection{Bước 2: Phân đoạn (Segmentation)}
+
+Mỗi câu nói có thời lượng khác nhau, tạo ma trận phổ đồ có chiều dài thời gian khác nhau. Để đưa vào CNN, ma trận được chuẩn hóa kích thước:
+
+\begin{itemize}[noitemsep]
+    \item Cắt phổ đồ thành các đoạn có kích thước cố định: \textbf{200 $\times$ 300} (200 tần số $\times$ 300 khung thời gian $\approx 3$ giây).
+    \item Câu nói ngắn hơn 300 khung: \textbf{Zero padding} (đệm giá trị 0).
+    \item Câu nói dài hơn 300 khung: \textbf{Cắt thành nhiều đoạn} độc lập.
+\end{itemize}
+
+Tổng số phân đoạn thu được: \textbf{4.436 phân đoạn}.
+
+\begin{table}[H]
+\centering
+\caption{Thống kê phân bổ mẫu theo nhãn cảm xúc (cấp phân đoạn)}
+\label{tab:segment_distribution}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Nhãn cảm xúc} & \textbf{Số phân đoạn} & \textbf{Tỉ lệ (\%)} \\
+\midrule
+Neutral & 2.019 & 45,5 \\
+Sadness & 1.307 & 29,5 \\
+Anger & 585 & 13,2 \\
+Happiness & 525 & 11,8 \\
+\midrule
+\textbf{Tổng cộng} & \textbf{4.436} & \textbf{100,0} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Bước 3: Chuẩn hóa và định dạng ảnh đầu vào}
+
+\begin{enumerate}[noitemsep]
+    \item \textbf{Chuẩn hóa MinMax:} Áp dụng \texttt{MinMaxScaler} trên tập Train, chuyển dải giá trị từ $[-80\,\text{dB}, 0\,\text{dB}]$ về $[0.0, 1.0]$. Cùng bộ scaler được áp dụng cho tập Val và Test.
+    \item \textbf{Pseudo-RGB:} Lật ngược trục tần số (tần số thấp ở dưới, tần số cao ở trên). Nhân bản 1 kênh thành 3 kênh giống nhau $\rightarrow$ kích thước $(3 \times 200 \times 300)$.
+    \item \textbf{ImageNet preprocessing:}
+    \begin{itemize}[noitemsep]
+        \item Resize về $256 \times 256$ pixels.
+        \item Chuẩn hóa Z-Score theo ImageNet: $\text{Mean} = [0.485, 0.456, 0.406]$, $\text{Std} = [0.229, 0.224, 0.225]$.
+    \end{itemize}
+\end{enumerate}
+
+
+\section{Phân chia dữ liệu Speaker-Independent}
+\label{sec:speaker_independent}
+
+Để đảm bảo mô hình có khả năng tổng quát hóa trên giọng nói lạ (người không có trong tập huấn luyện), dữ liệu được phân chia theo nguyên tắc \textbf{Speaker-Independent}:
+
+\begin{table}[H]
+\centering
+\caption{Phân chia dữ liệu theo Speaker-Independent}
+\label{tab:speaker_split}
+\begin{tabular}{lll}
+\toprule
+\textbf{Tập dữ liệu} & \textbf{Số speaker} & \textbf{Mô tả} \\
+\midrule
+Train & 8 speakers (4 sessions) & Huấn luyện mô hình \\
+Validation & 1 speaker & Chọn mô hình tốt nhất \\
+Test & 1 speaker & Đánh giá cuối cùng \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ví dụ với cấu hình mặc định: \textbf{val=1F, test=1M}, 8 speakers từ Session 2--5 làm tập huấn luyện, speaker nữ Session 1 (1F) làm validation, speaker nam Session 1 (1M) làm test.
+
+Để ngăn chặn hoàn toàn hiện tượng rò rỉ dữ liệu (data leakage) giữa các tập Train, Validation và Test, quy trình phân chia tập dữ liệu theo danh tính người nói (Speaker ID) được thực hiện một cách nghiêm ngặt trên cấp độ câu nói (Utterance) trước khi tiến hành quy trình phân đoạn (Segmentation). Cách thiết lập này đảm bảo rằng tất cả các phân đoạn phổ đồ được cắt ra từ cùng một câu nói gốc sẽ luôn chỉ thuộc về duy nhất một tập dữ liệu (Train, Validation hoặc Test), tuyệt đối không xảy ra tình trạng các phân đoạn của cùng một câu nói xuất hiện chéo ở nhiều tập dữ liệu khác nhau, điều có thể làm sai lệch kết quả đánh giá khả năng tổng quát hóa của mô hình.
+
+\begin{table}[H]
+\centering
+\caption{Danh sách 10 Speaker trong IEMOCAP}
+\label{tab:speakers}
+\begin{tabular}{cccc}
+\toprule
+\textbf{Session} & \textbf{Speaker ID} & \textbf{Giới tính} & \textbf{Ký hiệu} \\
+\midrule
+Session 1 & Speaker 1 & Nữ / Nam & 1F / 1M \\
+Session 2 & Speaker 2 & Nữ / Nam & 2F / 2M \\
+Session 3 & Speaker 3 & Nữ / Nam & 3F / 3M \\
+Session 4 & Speaker 4 & Nữ / Nam & 4F / 4M \\
+Session 5 & Speaker 5 & Nữ / Nam & 5F / 5M \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\section{Kiến trúc mô hình}
+\label{sec:model_architecture}
+
+Tất cả các mô hình được triển khai trong tệp \texttt{model.py} và có cùng giao diện (interface):
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Đầu vào:} Tensor kích thước $(N, 3, 256, 256)$ -- batch ảnh Pseudo-RGB đã chuẩn hóa.
+    \item \textbf{Đầu ra:} Logits kích thước $(N, 4)$ -- chưa qua Softmax.
+    \item \textbf{Khởi tạo:} Trọng số ImageNet pre-trained (khi \texttt{--pretrained}).
+    \item \textbf{Modification:} Chỉ thay đổi lớp phân loại cuối cùng cho 4 lớp cảm xúc.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Tổng hợp các kiến trúc mô hình}
+\label{tab:model_summary}
+\begin{tabular}{lllr}
+\toprule
+\textbf{Mô hình} & \textbf{Đặc điểm chính} & \textbf{Lớp phân loại} & \textbf{Tham số} \\
+\midrule
+AlexNet & 5 Conv + 3 FC & FC(4096, 4) & 57,02M \\
+AlexNet GAP & 5 Conv + GAP & Conv $1\times1$ + AvgPool & 2,47M \\
+ResNet-18 & Skip Connection & FC(512, 4) & 11,18M \\
+DenseNet-121 & Dense Block & FC(1024, 4) & 6,96M \\
+EfficientNet-B0 & Compound Scaling & FC(1280, 4) & 4,01M \\
+MobileNet-V2 & Depthwise Conv & FC(1280, 4) & 2,23M \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\section{Quy trình huấn luyện}
+\label{sec:training_procedure}
+
+\subsection{Cấu hình huấn luyện}
+
+\begin{table}[H]
+\centering
+\caption{Cấu hình huấn luyện chung}
+\label{tab:training_config}
+\begin{tabular}{ll}
+\toprule
+\textbf{Tham số} & \textbf{Giá trị} \\
+\midrule
+Optimizer & AdamW \\
+Learning rate & $10^{-4}$ \\
+Batch size & 64 \\
+Epochs & 60 \\
+Random seed & 100 \\
+GPU & NVIDIA RTX 3060 (12GB) \\
+Framework & PyTorch \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Chiến lược chọn mô hình tốt nhất}
+
+Sau mỗi epoch, mô hình được đánh giá trên tập validation. Để giải quyết triệt để vấn đề mất cân bằng lớp, trọng số tương ứng với kết quả \textbf{Unweighted Accuracy (UA) cao nhất} trên tập validation được lưu lại (thay vì chọn theo Weighted Accuracy để tránh mô hình bị thiên lệch vào lớp đa số). Sau khi hoàn thành huấn luyện, cấu hình trọng số tốt nhất này được nạp lại để đánh giá trên tập test.
+
+\subsection{Chiến lược đánh giá cấp câu nói (Utterance-level)}
+
+Do mỗi câu nói có thể được chia thành nhiều phân đoạn, việc dự đoán cấp câu nói được thực hiện bằng cách \textbf{trung bình hóa xác suất} (log-softmax) của tất cả phân đoạn thuộc cùng một câu nói, sau đó lấy argmax:
+
+\begin{equation}
+    \hat{y}_u = \argmax_c \left( \frac{1}{|\mathcal{S}_u|} \sum_{s \in \mathcal{S}_u} \log P(c | s) \right)
+    \label{eq:utt_pred}
+\end{equation}
+trong đó $\mathcal{S}_u$ là tập các phân đoạn thuộc câu nói $u$.
+
+
+\section{Các chỉ số đánh giá}
+\label{sec:metrics}
+
+\begin{itemize}
+    \item \textbf{Weighted Accuracy (WA):} Tỉ lệ dự đoán đúng trên tổng số mẫu:
+    \begin{equation}
+        \text{WA} = \frac{\text{Số dự đoán đúng}}{\text{Tổng số mẫu}}
+    \end{equation}
+    
+    \item \textbf{Unweighted Accuracy (UA):} Trung bình cộng accuracy của từng lớp, không phụ thuộc vào kích thước lớp:
+    \begin{equation}
+        \text{UA} = \frac{1}{C} \sum_{c=1}^{C} \frac{\text{Số dự đoán đúng lớp } c}{\text{Tổng số mẫu lớp } c}
+    \end{equation}
+    UA phản ánh chính xác hơn khả năng phân loại đồng đều giữa các lớp, đặc biệt quan trọng khi dữ liệu mất cân bằng.
+    
+    \item \textbf{Ma trận nhầm lẫn (Confusion Matrix):} Ma trận $C \times C$ hiển thị số lượng mẫu được phân loại đúng/sai giữa các lớp.
+\end{itemize}

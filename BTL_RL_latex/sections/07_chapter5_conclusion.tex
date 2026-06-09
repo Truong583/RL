@@ -1,0 +1,23 @@
+% ============================================================
+% CHƯƠNG 5: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
+% ============================================================
+\chapter{Kết luận và hướng phát triển}
+\label{chap:conclusion}
+
+\section{Kết luận}
+Trải qua quá trình triển khai mã nguồn, tích hợp thuật toán và phân tích số liệu thực nghiệm, đồ án đã hoàn thành toàn bộ các mục tiêu nghiên cứu đề ra ban đầu. Cụ thể:
+\begin{enumerate}
+    \item Đồ án đã cấu trúc thành công một quy trình đánh giá khép kín (End-to-End Pipeline) chuẩn mực cho bài toán người du lịch TSP, cho phép thử nghiệm và trực quan hóa song song giữa trí tuệ nhân tạo và các giải pháp Heuristics cổ điển.
+    \item Áp dụng xuất sắc mô hình Pointer-style Network, biến đổi mô hình NLP cơ bản thành bộ giải quyết đồ thị thông qua cơ chế Masking đặc biệt, giải quyết triệt để rào cản về việc sinh chu trình khép kín không lặp đỉnh.
+    \item Đánh giá trên tập dữ liệu cho thấy: Phương pháp Học bắt chước (Imitation Learning) chứng minh khả năng "clone" cực kỳ chính xác hành vi của chuyên gia cục bộ (Nearest Neighbor). Trong khi đó, phương pháp Học tăng cường (Reinforcement Learning - Self-Critical Baseline) là ngôi sao sáng khi chứng minh khả năng tự khai phá tri thức, thậm chí tạo ra các đường đi ngắn hơn bản thân thuật toán truyền thống ở các mốc cấu hình nhỏ (N=20, 30).
+\end{enumerate}
+
+Sự kết hợp giữa tốc độ thực thi siêu tốc nhờ tính toán Ma trận trên GPU và tư duy không gian bằng Attention đã chứng tỏ tiềm năng vô hạn của Deep Learning đối với Bài toán NP-Hard.
+
+\section{Hướng phát triển và mở rộng}
+Dù đạt được nhiều điểm sáng, sự gia tăng độ phức tạp ở các quy mô $N \ge 40$ cho thấy giới hạn của cấu trúc MLP nội bộ. Để đưa nghiên cứu vươn tới tầm vóc ứng dụng cấp độ công nghiệp, đồ án đề xuất các hướng mở rộng:
+\begin{itemize}
+    \item \textbf{Cải tiến bộ mã hóa (Encoder):} Thay thế các lớp Dense Layer truyền thống bằng \textbf{Graph Attention Networks (GAT)} hoặc \textbf{Transformer Encoder} nhằm nắm bắt toàn diện topo cấu trúc và đặc trưng toàn cục của màng lưới các nút, thay vì chỉ là tọa độ tĩnh biệt lập.
+    \item \textbf{Cải tiến thuật toán huấn luyện:} Thay thế REINFORCE cơ bản bằng kiến trúc \textbf{Actor-Critic} (ví dụ: A2C, PPO) cùng việc thay thế thuật toán giải mã Greedy bằng Beam Search lúc kiểm thử nhằm gia tăng đáng kể độ chính xác.
+    \item \textbf{Khảo sát tính đa dạng bài toán:} Mở rộng bài toán khỏi không gian 2D Euclid, nhắm tới mô hình TSP bất đối xứng (Asymmetric TSP) hoặc Định tuyến phương tiện có cửa sổ thời gian (VRPTW), đáp ứng sát hơn bài toán tối ưu giao hàng trong thực tiễn logistics.
+\end{itemize}

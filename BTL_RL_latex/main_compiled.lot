@@ -1,0 +1,24 @@
+\babel@toc {vietnamese}{}\relax 
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {2.1}{\ignorespaces Cấu hình tham số STFT}}{4}{table.caption.6}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {3.1}{\ignorespaces Thống kê phân bổ mẫu theo nhãn cảm xúc (cấp câu nói)}}{9}{table.caption.8}%
+\contentsline {table}{\numberline {3.2}{\ignorespaces Thống kê phân bổ mẫu theo nhãn cảm xúc (cấp phân đoạn)}}{11}{table.caption.11}%
+\contentsline {table}{\numberline {3.3}{\ignorespaces Phân chia dữ liệu theo Speaker-Independent}}{11}{table.caption.12}%
+\contentsline {table}{\numberline {3.4}{\ignorespaces Danh sách 10 Speaker trong IEMOCAP}}{12}{table.caption.13}%
+\contentsline {table}{\numberline {3.5}{\ignorespaces Tổng hợp các kiến trúc mô hình}}{12}{table.caption.14}%
+\contentsline {table}{\numberline {3.6}{\ignorespaces Cấu hình huấn luyện chung}}{12}{table.caption.15}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {4.1}{\ignorespaces Cấu hình môi trường thực nghiệm}}{14}{table.caption.16}%
+\contentsline {table}{\numberline {4.2}{\ignorespaces Kết quả thực nghiệm trên tập test (val=1F, test=1M)}}{14}{table.caption.17}%
+\contentsline {table}{\numberline {4.3}{\ignorespaces Độ chính xác theo từng nhãn cảm xúc (\%)}}{20}{table.caption.25}%
+\contentsline {table}{\numberline {4.4}{\ignorespaces Kết quả Ablation Study -- EfficientNet-B0}}{21}{table.caption.27}%
+\contentsline {table}{\numberline {4.5}{\ignorespaces Cấu hình 5-Fold Cross-Validation}}{22}{table.caption.29}%
+\contentsline {table}{\numberline {4.6}{\ignorespaces Kết quả 5-Fold Cross-Validation -- EfficientNet-B0 + Focal + EMix-S}}{23}{table.caption.30}%
+\contentsline {table}{\numberline {4.7}{\ignorespaces So sánh phương pháp đánh giá}}{24}{table.caption.33}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {5.1}{\ignorespaces Tổng kết đóng góp của từng kỹ thuật cải tiến}}{26}{table.caption.34}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {A.1}{\ignorespaces Danh sách tham số dòng lệnh của \texttt {train\_ser.py}}}{32}{table.caption.36}%
+\contentsline {table}{\numberline {A.2}{\ignorespaces Danh sách file trọng số mô hình đã huấn luyện}}{33}{table.caption.37}%

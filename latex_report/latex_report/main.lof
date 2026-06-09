@@ -1,0 +1,21 @@
+\babel@toc {vietnamese}{}\relax 
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {3.1}{\ignorespaces Sơ đồ tổng quan luồng xử lý dữ liệu và huấn luyện hệ thống}}{8}{figure.caption.7}%
+\contentsline {figure}{\numberline {3.2}{\ignorespaces Biểu đồ phân bổ mẫu theo nhãn cảm xúc và theo speaker}}{9}{figure.caption.9}%
+\contentsline {figure}{\numberline {3.3}{\ignorespaces Phân bổ mẫu theo từng speaker trong 5 Session}}{10}{figure.caption.10}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Biểu đồ so sánh WA và UA giữa các mô hình}}{15}{figure.caption.18}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces Mối quan hệ giữa số lượng tham số và Weighted Accuracy}}{15}{figure.caption.19}%
+\contentsline {figure}{\numberline {4.3}{\ignorespaces Biểu đồ tổng hợp kết quả thực nghiệm (publication-quality)}}{16}{figure.caption.20}%
+\contentsline {figure}{\numberline {4.4}{\ignorespaces Kết quả AlexNet Baseline: WA=50,73\%, UA=25,00\%}}{16}{figure.caption.21}%
+\contentsline {figure}{\numberline {4.5}{\ignorespaces Kết quả AlexNet GAP + Cross Entropy: WA=78,54\%, UA=64,89\%}}{17}{figure.caption.22}%
+\contentsline {figure}{\numberline {4.6}{\ignorespaces Kết quả EfficientNet-B0 + Focal Loss + EMix-S: WA=80,49\%, UA=73,25\%}}{18}{figure.caption.23}%
+\contentsline {figure}{\numberline {4.7}{\ignorespaces Ma trận nhầm lẫn của các mô hình ResNet-18, DenseNet-121 và MobileNet-V2}}{19}{figure.caption.24}%
+\contentsline {figure}{\numberline {4.8}{\ignorespaces Heatmap so sánh per-class accuracy giữa các mô hình}}{20}{figure.caption.26}%
+\contentsline {figure}{\numberline {4.9}{\ignorespaces Ma trận nhầm lẫn của cấu hình cơ sở (Config A: EfficientNet-B0 + CE)}}{21}{figure.caption.28}%
+\contentsline {figure}{\numberline {4.10}{\ignorespaces Biểu đồ kết quả 5-Fold Cross-Validation}}{23}{figure.caption.31}%
+\contentsline {figure}{\numberline {4.11}{\ignorespaces Chi tiết Fold 1 (val=1F, test=1M): WA=80,98\%, UA=74,25\%}}{23}{figure.caption.32}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }

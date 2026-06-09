@@ -1,0 +1,49 @@
+% ============================================================
+% CHƯƠNG 2: CƠ SỞ LÝ THUYẾT
+% ============================================================
+\chapter{Cơ sở lý thuyết}
+\label{chap:theory}
+
+\section{Cấu trúc toán học của bài toán TSP Euclid}
+Về mặt toán học, bài toán TSP có thể được mô phỏng dưới dạng một đồ thị đầy đủ vô hướng $G=(V, E)$, trong đó $V=\{v_1, v_2, \dots, v_n\}$ là tập hợp $N$ đỉnh (tương ứng với các thành phố) và $E$ là tập hợp các cạnh nối giữa mọi cặp đỉnh. Trong phiên bản Euclid, mỗi đỉnh $v_i$ được biểu diễn bằng một cặp tọa độ $(x_i, y_i) \in \mathbb{R}^2$. 
+
+Khoảng cách (chi phí) giữa hai đỉnh $v_i$ và $v_j$ là độ dài đoạn thẳng nối chúng:
+\begin{equation}
+    d(v_i, v_j) = \sqrt{(x_i - x_j)^2 + (y_i - y_j)^2}
+\end{equation}
+
+Một chu trình (Tour) được định nghĩa là một hoán vị $\pi = (\pi_1, \pi_2, \dots, \pi_n)$ của $N$ đỉnh. Hàm mục tiêu cần cực tiểu hóa là tổng chiều dài của chu trình:
+\begin{equation}
+    L(\pi) = \sum_{i=1}^{n-1} d(v_{\pi_i}, v_{\pi_{i+1}}) + d(v_{\pi_n}, v_{\pi_1})
+\end{equation}
+
+\section{Thuật toán Heuristics: Nearest Neighbor và 2-opt}
+Trước khi áp dụng AI, cần hiểu rõ các phương pháp truyền thống đóng vai trò làm điểm chuẩn (Baseline):
+\begin{itemize}
+    \item \textbf{Nearest Neighbor (Láng giềng gần nhất - NN):} Một thuật toán tham lam (Greedy). Xuất phát từ một đỉnh bất kỳ, tại mỗi bước, thuật toán luôn chọn đi đến đỉnh gần nhất chưa được thăm. Thuật toán này rất nhanh $\mathcal{O}(N^2)$ nhưng dễ rơi vào bẫy tối ưu cục bộ, khiến các bước cuối cùng phải đi những chặng đường rất dài.
+    \item \textbf{2-opt (2-optimization):} Một thuật toán cải thiện cục bộ (Local Search). Nó hoạt động bằng cách xem xét một chu trình hiện tại, chọn ra hai cạnh bất kỳ đang giao cắt nhau, ngắt chúng ra và kết nối lại theo cách khác để tháo gỡ giao cắt, từ đó làm giảm tổng chiều dài. Thuật toán dừng lại khi không thể tối ưu thêm.
+\end{itemize}
+Sự kết hợp giữa NN để khởi tạo và 2-opt để tinh chỉnh (NN+2opt) tạo ra một bộ giải (Solver) khá mạnh và đáng tin cậy.
+
+\section{Học Bắt Chước (Imitation Learning - Behavior Cloning)}
+Học bắt chước là quá trình chuyển hóa việc học giải quyết bài toán thành một bài toán phân loại có giám sát (Supervised Learning). Giả sử ta có một chuyên gia (Expert) - ở đây là thuật toán NN hoặc NN+2opt - luôn biết cách chọn hành động tốt.
+
+Ở mỗi bước $t$, môi trường ở trạng thái $s_t$ (gồm tọa độ các thành phố và danh sách các thành phố đã đi). Chuyên gia sẽ chọn một hành động $a_t$ (thành phố tiếp theo cần tới). Mô hình AI được yêu cầu dự đoán xác suất $\hat{p}(a_t|s_t)$. Trọng số của mạng Neural sẽ được cập nhật thông qua hàm mất mát Cross-Entropy nhằm thu hẹp khoảng cách giữa phân phối dự đoán của mô hình và nhãn một-hot (one-hot) của chuyên gia:
+\begin{equation}
+    \mathcal{L}_{CE} = - \sum_{t=1}^{N} \log \hat{p}(a_t^{expert} | s_t)
+\end{equation}
+
+\section{Học Tăng Cường (Reinforcement Learning - REINFORCE)}
+Khác với học bắt chước, Học tăng cường xem bài toán như một quá trình ra quyết định tuần tự Markov (MDP) tự do. Mạng Neural đóng vai trò là một Tác tử (Agent) thi hành Chính sách (Policy $\pi_\theta$).
+
+Định lý Policy Gradient chỉ ra cách tính đạo hàm của hàm mục tiêu (kỳ vọng phần thưởng $J(\theta)$) theo trọng số $\theta$:
+\begin{equation}
+    \nabla_\theta J(\theta) = \mathbb{E}_{\tau \sim \pi_\theta} \left[ \sum_{t=1}^{N} \nabla_\theta \log \pi_\theta(a_t|s_t) R(\tau) \right]
+\end{equation}
+Với $R(\tau)$ là phần thưởng của chu trình $\tau$, ở đây chính là âm của độ dài chu trình: $R(\tau) = -L(\tau)$. 
+
+Để quá trình hội tụ ổn định, người ta thường sử dụng một đường cơ sở (Baseline) $b(s)$ để giảm phương sai của Gradient. Cụ thể, thuật toán \textbf{Self-Critical} so sánh chiều dài chu trình được lấy mẫu ngẫu nhiên $L_{sample}$ với chiều dài chu trình được chọn theo kiểu tham lam (Greedy) $L_{greedy}$ của chính mạng lưới ở vòng hiện tại:
+\begin{equation}
+    \nabla_\theta J(\theta) \approx (L_{sample} - L_{greedy}) \sum_{t=1}^{N} \nabla_\theta \log \pi_\theta(a_t|s_t)
+\end{equation}
+Nếu chu trình ngẫu nhiên $L_{sample}$ ngắn hơn (tốt hơn) $L_{greedy}$, hệ số sẽ âm, khi nhân với $\nabla_\theta$ kết hợp với thuật toán tối ưu Gradient Descent sẽ khuyến khích (thưởng) các hành động sinh ra chu trình đó, và ngược lại.

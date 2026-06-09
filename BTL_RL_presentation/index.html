@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giải Bài Toán Người Du Lịch Euclid Bằng Học Tăng Cường và Học Bắt Chước</title>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        /* ========================================
+           COLOR SYSTEM — Phenikaa Branding
+           ======================================== */
+        :root {
+            --pnk-navy: #1B3A5C;
+            --pnk-navy-dark: #122840;
+            --pnk-navy-light: #2A5580;
+            --pnk-orange: #E87722;
+            --pnk-orange-light: #F49D5C;
+            --pnk-orange-soft: #FFF3E8;
+
+            --bg-page: #F8FAFC; /* Rất sáng, sạch */
+            --bg-card: #FFFFFF;
+            --bg-element: #F1F5F9;
+
+            --text-heading: #0F172A;
+            --text-body: #334155;
+            --text-muted: #64748B;
+            --text-light: #94A3B8;
+
+            --border-light: #E2E8F0;
+            --border-strong: #CBD5E1;
+
+            /* Accent Colors */
+            --acc-green: #059669; --acc-green-bg: #ECFDF5;
+            --acc-red: #DC2626;   --acc-red-bg: #FEF2F2;
+            --acc-blue: #2563EB;  --acc-blue-bg: #EFF6FF;
+            --acc-purple: #7C3AED;--acc-purple-bg: #F5F3FF;
+
+            /* Gradients */
+            --grad-primary: linear-gradient(135deg, var(--pnk-navy), var(--pnk-navy-light));
+            --grad-accent: linear-gradient(135deg, var(--pnk-orange), #FFA561);
+            --grad-glass: linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7));
+
+            /* Shadows - Soft, premium feel */
+            --shadow-sm: 0 2px 4px rgba(27, 58, 92, 0.04);
+            --shadow-md: 0 4px 12px rgba(27, 58, 92, 0.06);
+            --shadow-lg: 0 12px 32px rgba(27, 58, 92, 0.08);
+            --shadow-hover: 0 16px 40px rgba(232, 119, 34, 0.12);
+
+            /* Radius */
+            --rad-sm: 8px;
+            --rad-md: 14px;
+            --rad-lg: 20px;
+            --rad-xl: 32px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            background-color: var(--bg-page);
+            color: var(--text-body);
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ===== BACKGROUND AMBIENCE ===== */
+        .ambient-bg {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            pointer-events: none; z-index: 0; overflow: hidden;
+        }
+        .blob {
+            position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.15;
+            animation: float 20s infinite alternate ease-in-out;
+        }
+        .blob-1 {
+            width: 600px; height: 600px; background: var(--pnk-navy);
+            top: -200px; right: -100px;
+        }
+        .blob-2 {
+            width: 500px; height: 500px; background: var(--pnk-orange);
+            bottom: -150px; left: -100px; animation-delay: -5s;
+        }
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(-50px, 50px) scale(1.1); }
+        }
+
+        /* ===== SLIDE CONTAINER ===== */
+        .presentation {
+            position: relative; width: 100vw; height: 100vh; z-index: 1;
+        }
+
+        .slide {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            padding: 50px 80px 80px;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            opacity: 0; pointer-events: none;
+            overflow-y: auto; overflow-x: hidden;
+            transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+            transform: translateY(30px) scale(0.98);
+        }
+
+        .slide.active {
+            opacity: 1; pointer-events: all;
+            transform: translateY(0) scale(1);
+        }
+
+        /* Staggered Animations */
+        .slide.active .anim { animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+        .anim-d1 { animation-delay: 0.08s !important; }
+        .anim-d2 { animation-delay: 0.16s !important; }
+        .anim-d3 { animation-delay: 0.24s !important; }
+        .anim-d4 { animation-delay: 0.32s !important; }
+        .anim-d5 { animation-delay: 0.40s !important; }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ===== TYPOGRAPHY ===== */
+        .content { width: 100%; max-width: 1160px; position: relative; }
+
+        h2 {
+            font-size: 2.4rem; font-weight: 800; color: var(--text-heading);
+            margin-bottom: 8px; letter-spacing: -0.02em; line-height: 1.2;
+        }
+
+        .section-line {
+            width: 70px; height: 5px; background: var(--grad-accent);
+            border-radius: 4px; margin-bottom: 30px;
+        }
+        .section-line.center { margin-left: auto; margin-right: auto; }
+
+        h3 { font-size: 1.2rem; font-weight: 700; color: var(--pnk-navy); margin-bottom: 12px; }
+
+        p, li { font-size: 1.05rem; line-height: 1.7; color: var(--text-body); }
+        ul, ol { padding-left: 20px; }
+        li { margin-bottom: 8px; }
+        li::marker { color: var(--pnk-orange); font-weight: bold; }
+        strong { color: var(--text-heading); font-weight: 700; }
+
+        /* ===== LAYOUTS ===== */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+        .flex-center { display: flex; flex-direction: column; align-items: center; text-align: center; }
+
+        /* ===== CARDS (Glassmorphism & Clean) ===== */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-light);
+            border-radius: var(--rad-lg);
+            padding: 28px;
+            box-shadow: var(--shadow-md);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-hover);
+            border-color: rgba(232, 119, 34, 0.3);
+        }
+
+        /* Top Accent Bars */
+        .card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; opacity: 0.9;
+        }
+        .card-navy::before { background: var(--pnk-navy); }
+        .card-orange::before { background: var(--pnk-orange); }
+        .card-green::before { background: var(--acc-green); }
+        .card-red::before { background: var(--acc-red); }
+        .card-purple::before { background: var(--acc-purple); }
+
+        /* ===== STATS ===== */
+        .stat-card { text-align: center; padding: 24px 20px; }
+        .stat-val {
+            font-size: 2.8rem; font-weight: 900; color: var(--pnk-navy);
+            letter-spacing: -0.03em; line-height: 1; margin-bottom: 8px;
+        }
+        .stat-val.orange { color: var(--pnk-orange); }
+        .stat-val.green { color: var(--acc-green); }
+        .stat-label { font-size: 0.9rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+
+        /* ===== BADGES ===== */
+        .badge {
+            display: inline-flex; align-items: center;
+            padding: 4px 12px; border-radius: 24px;
+            font-size: 0.8rem; font-weight: 700; letter-spacing: 0.02em;
+        }
+        .badge-red { background: var(--acc-red-bg); color: var(--acc-red); }
+        .badge-green { background: var(--acc-green-bg); color: var(--acc-green); }
+        .badge-orange { background: var(--pnk-orange-soft); color: var(--pnk-orange); }
+        .badge-navy { background: rgba(27,58,92,0.08); color: var(--pnk-navy); }
+
+        /* ===== IMAGES ===== */
+        .img-wrap { text-align: center; position: relative; border-radius: var(--rad-md); overflow: hidden; }
+        .img-wrap img {
+            width: 100%; height: auto; max-height: 420px; object-fit: contain;
+            border-radius: var(--rad-md);
+            box-shadow: var(--shadow-sm);
+            background: #fff; border: 1px solid var(--border-light);
+            transition: transform 0.4s ease;
+        }
+        .img-wrap:hover img { transform: scale(1.03); }
+        .img-caption { font-size: 0.85rem; color: var(--text-muted); margin-top: 10px; font-style: italic; }
+        .img-wrap.sm img { max-height: 280px; }
+        .img-wrap.lg img { max-height: 500px; }
+
+        /* ===== TABLES ===== */
+        .table-container {
+            background: var(--bg-card); border-radius: var(--rad-md);
+            box-shadow: var(--shadow-sm); border: 1px solid var(--border-light);
+            overflow: hidden; margin: 16px 0;
+        }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th {
+            background: var(--bg-element); color: var(--text-heading);
+            font-weight: 700; padding: 14px 18px; font-size: 0.9rem;
+            border-bottom: 2px solid var(--border-strong);
+        }
+        td { padding: 12px 18px; border-bottom: 1px solid var(--border-light); font-size: 0.95rem; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: rgba(27,58,92,0.02); }
+        tr.best td { background: var(--pnk-orange-soft); color: var(--pnk-navy); font-weight: 600; border-bottom-color: rgba(232,119,34,0.2);}
+
+        /* ===== FORMULAS / CODE ===== */
+        .formula {
+            background: var(--bg-element); border: 1px solid var(--border-strong);
+            border-left: 4px solid var(--pnk-navy); border-radius: var(--rad-sm);
+            padding: 14px 24px; font-family: 'JetBrains Mono', monospace; font-size: 1rem;
+            color: var(--pnk-navy); text-align: center; margin: 12px 0; font-weight: 500;
+        }
+
+        /* ===== ICONS ===== */
+        .icon {
+            width: 52px; height: 52px; border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.6rem; margin-bottom: 16px;
+        }
+        .ic-navy { background: rgba(27,58,92,0.08); color: var(--pnk-navy); }
+        .ic-orange { background: var(--pnk-orange-soft); color: var(--pnk-orange); }
+        .ic-green { background: var(--acc-green-bg); color: var(--acc-green); }
+
+        /* ===== UTILS ===== */
+        .up { color: var(--acc-green); font-weight: 700; }
+        .down { color: var(--acc-red); font-weight: 700; }
+        .dense p, .dense li, .dense td { font-size: 0.9rem; }
+        .dense h2 { font-size: 2rem; }
+
+        /* ===== COVER SLIDE SPECIAL ===== */
+        .cover-slide { text-align: center; padding-top: 20px;}
+        .cover-logo { width: 220px; height: auto; margin-bottom: 30px; }
+        .cover-badge {
+            display: inline-block; padding: 6px 20px;
+            background: var(--pnk-navy); color: white;
+            border-radius: 30px; font-weight: 700; font-size: 0.85rem;
+            letter-spacing: 0.1em; margin-bottom: 24px;
+            box-shadow: 0 4px 12px rgba(27, 58, 92, 0.2);
+        }
+        .cover-title {
+            font-size: 3.2rem; font-weight: 900; color: var(--pnk-navy);
+            line-height: 1.15; margin-bottom: 16px; max-width: 900px;
+        }
+        .cover-subtitle { font-size: 1.4rem; color: var(--pnk-orange); font-weight: 600; margin-bottom: 40px; }
+        .cover-meta {
+            display: flex; justify-content: center; gap: 60px;
+            background: rgba(255,255,255,0.8); backdrop-filter: blur(10px);
+            padding: 24px 48px; border-radius: var(--rad-xl);
+            border: 1px solid var(--border-light); box-shadow: var(--shadow-md);
+        }
+        .meta-col { text-align: center; }
+        .meta-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; font-weight: 700;}
+        .meta-val { font-size: 1.05rem; color: var(--text-heading); font-weight: 600; }
+
+        /* ===== NAVIGATION BAR ===== */
+        .navbar {
+            position: fixed; bottom: 0; left: 0; width: 100%; height: 60px;
+            background: rgba(255,255,255,0.85); backdrop-filter: blur(12px);
+            border-top: 1px solid var(--border-light);
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0 32px; z-index: 100;
+        }
+        .nav-btn {
+            background: var(--bg-card); border: 1px solid var(--border-strong);
+            color: var(--pnk-navy); padding: 8px 20px; border-radius: 8px;
+            font-family: inherit; font-size: 0.9rem; font-weight: 600;
+            cursor: pointer; transition: all 0.2s ease;
+        }
+        .nav-btn:hover:not(:disabled) { background: var(--pnk-navy); color: white; border-color: var(--pnk-navy); }
+        .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        
+        .progress-container { flex: 1; margin: 0 40px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+        .slide-counter { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+        .slide-counter span { color: var(--pnk-orange); font-weight: 800; }
+        
+        .progress-bar { width: 100%; max-width: 400px; height: 4px; background: var(--border-light); border-radius: 2px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--grad-accent); width: 0%; transition: width 0.4s ease; }
+
+        /* ===== MINIMAP ===== */
+        .minimap {
+            position: fixed; right: 20px; top: 50%; transform: translateY(-50%);
+            display: flex; flex-direction: column; gap: 8px; z-index: 100;
+        }
+        .dot {
+            width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong);
+            cursor: pointer; transition: all 0.3s ease;
+        }
+        .dot:hover { background: var(--pnk-navy); transform: scale(1.2); }
+        .dot.active { background: var(--pnk-orange); height: 24px; border-radius: 4px; }
+
+        /* ===== PRINT STYLES FOR PDF ===== */
+        @media print {
+            @page { size: 1920px 1080px landscape; margin: 0; }
+            body, html { 
+                width: 1920px !important; height: 1080px !important; 
+                background: var(--bg-page) !important; 
+                overflow: visible !important; 
+                -webkit-print-color-adjust: exact !important; 
+                print-color-adjust: exact !important; 
+            }
+            .presentation { 
+                position: static !important; width: 100% !important; 
+                height: auto !important; display: block !important; 
+            }
+            .slide {
+                position: relative !important; 
+                width: 1920px !important; height: 1080px !important;
+                display: flex !important; flex-direction: column !important; 
+                justify-content: center !important; align-items: center !important;
+                opacity: 1 !important; transform: none !important; 
+                pointer-events: none !important;
+                page-break-after: always !important; 
+                page-break-inside: avoid !important;
+                background: var(--bg-page) !important;
+            }
+            .slide[data-slide="20"] { background: var(--pnk-navy) !important; }
+            .slide * { opacity: 1 !important; transform: none !important; animation: none !important; }
+            .navbar, .minimap, .ambient-bg { display: none !important; }
+            .card { box-shadow: none !important; border: 1px solid #CBD5E1 !important; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Ambient Background -->
+<div class="ambient-bg">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+</div>
+
+<div class="minimap" id="minimap"></div>
+
+<div class="presentation" id="presentation">
+
+<!-- ==================== SLIDE 1: COVER ==================== -->
+<div class="slide cover-slide active" data-slide="0">
+    <div class="content flex-center">
+        <!-- CHÈN LOGO TRƯỜNG TẠI ĐÂY -->
+        <img src="pnk.jpg" alt="Phenikaa University" class="cover-logo anim">
+        
+        <div class="cover-badge anim anim-d1">BÁO CÁO ĐỒ ÁN CƠ SỞ</div>
+        <div class="cover-title anim anim-d2">Giải Bài Toán Người Du Lịch Euclid<br>Bằng Học Tăng Cường và Học Bắt Chước</div>
+        <div class="cover-subtitle anim anim-d3">Euclidean Traveling Salesperson Problem</div>
+        
+        <div class="cover-meta anim anim-d4">
+            <div class="meta-col">
+                <div class="meta-label">Sinh viên thực hiện</div>
+                <div class="meta-val">Nguyễn Quang Huy (23010454)<br>Phạm Đình Trường (23010136)</div>
+            </div>
+            <div class="meta-col">
+                <div class="meta-label">Giảng viên hướng dẫn</div>
+                <div class="meta-val">Ts. Nguyễn Thị Thúy An</div>
+            </div>
+            <div class="meta-col">
+                <div class="meta-label">Thời gian</div>
+                <div class="meta-val">Tháng 5/2026</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SLIDE 2: NỘI DUNG ==================== -->
+<div class="slide" data-slide="1">
+    <div class="content">
+        <h2 class="anim flex-center">Nội Dung Trình Bày</h2>
+        <div class="section-line center anim anim-d1"></div>
+        <div class="grid-3 anim anim-d2" style="margin-top: 20px;">
+            <div class="card card-navy">
+                <div class="icon ic-navy">📖</div>
+                <h3>Chương 1: Tổng Quan</h3>
+                <p>Đặt vấn đề bài toán NP-Hard, mục tiêu và phạm vi nghiên cứu.</p>
+            </div>
+            <div class="card card-orange">
+                <div class="icon ic-orange">🧠</div>
+                <h3>Chương 2: Cơ Sở Lý Thuyết</h3>
+                <p>Khái quát về TSP, Học Bắt Chước (Imitation Learning), và Học Tăng Cường (RL).</p>
+            </div>
+            <div class="card card-green">
+                <div class="icon ic-green">⚙️</div>
+                <h3>Chương 3: Phương Pháp</h3>
+                <p>Kiến trúc Pointer Network, REINFORCE và Baseline Heuristics.</p>
+            </div>
+        </div>
+        <div class="grid-2 anim anim-d3" style="margin-top: 24px; max-width: 760px; margin-left: auto; margin-right: auto;">
+            <div class="card card-purple">
+                <div class="icon ic-navy">📊</div>
+                <h3>Chương 4: Thực Nghiệm</h3>
+                <p>So sánh kết quả các mô hình: NN, 2-opt, Imitation, RL trên đồ thị ngẫu nhiên và TSPLIB.</p>
+            </div>
+            <div class="card card-red">
+                <div class="icon ic-orange">🎯</div>
+                <h3>Chương 5: Kết Luận</h3>
+                <p>Đánh giá tổng thể và đề xuất hướng phát triển mở rộng.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SLIDE 3: ĐẶT VẤN ĐỀ ==================== -->
+<div class="slide" data-slide="2">
+    <div class="content">
+        <h2 class="anim">Chương 1: Đặt Vấn Đề</h2>
+        <div class="section-line anim anim-d1"></div>
+        <div class="grid-2">
+            <div class="anim anim-d2">
+                <h3>Bài toán Người Du Lịch (TSP) là gì?</h3>
+                <p>Tìm một chu trình khép kín đi qua tất cả các điểm (thành phố) đúng một lần sao cho tổng quãng đường là ngắn nhất.</p>
+                <h3 style="margin-top: 24px;">Tại sao lại khó?</h3>
+                <ul>
+                    <li><strong>Độ phức tạp NP-Hard:</strong> Không có thuật toán thời gian đa thức để tìm lời giải tối ưu.</li>
+                    <li><strong>Bùng nổ tổ hợp:</strong> Với n thành phố, số lượng chu trình có thể là (n-1)!/2.</li>
+                    <li><strong>Giới hạn thuật toán truyền thống:</strong> Quy hoạch động hay Nhánh và Cận không khả thi khi số lượng thành phố lớn.</li>
+                </ul>
+            </div>
+            <div class="anim anim-d3">
+                <h3>Phương pháp tiếp cận bằng Học Máy</h3>
+                <div class="card card-red" style="margin-bottom: 16px; padding: 20px;">
+                    <strong style="color:var(--acc-red);">1. Giải thuật Heuristic</strong>
+                    <p style="margin-top:4px;">Các thuật toán tham lam như Nearest Neighbor hoặc 2-opt đưa ra giải pháp gần đúng nhưng tính tối ưu không ổn định.</p>
+                </div>
+                <div class="card card-orange" style="margin-bottom: 16px; padding: 20px;">
+                    <strong style="color:var(--pnk-orange);">2. Học Bắt Chước (Imitation Learning)</strong>
+                    <p style="margin-top:4px;">Dạy cho Mạng Neural Network bắt chước các quyết định của thuật toán chuyên gia (Expert).</p>
+                </div>
+                <div class="card card-navy" style="padding: 20px;">
+                    <strong style="color:var(--pnk-navy);">3. Học Tăng Cường (Reinforcement Learning)</strong>
+                    <p style="margin-top:4px;">Tự học cách ra quyết định thông qua cơ chế Thưởng/Phạt bằng cách trực tiếp giảm tổng chiều dài của chu trình.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SLIDE 4: PHƯƠNG PHÁP ==================== -->
+<div class="slide" data-slide="3">
+    <div class="content flex-center">
+        <h2 class="anim">Chương 3: Phương Pháp Đề Xuất</h2>
+        <div class="section-line center anim anim-d1"></div>
+        
+        <div class="grid-3 anim anim-d3" style="width: 100%;">
+            <div class="card card-navy flex-center">
+                <div class="icon ic-navy">🔀</div>
+                <h3>Pointer Network</h3>
+                <p>Mạng thiết kế đặc biệt dùng cơ chế Attention để trích xuất trọng số cho từng thành phố. Đồng thời áp dụng Masking với giá trị -inf cho các thành phố đã thăm.</p>
+            </div>
+            <div class="card card-orange flex-center">
+                <div class="icon ic-orange">🏗️</div>
+                <h3>Imitation Learning</h3>
+                <p>Mô hình sinh ra các tập dữ liệu từ thuật toán chuyên gia (Nearest Neighbor) ở dạng (Trạng Thái, Hành Động) và học bằng hàm Cross Entropy.</p>
+            </div>
+            <div class="card card-green flex-center">
+                <div class="icon ic-green">🎯</div>
+                <h3>REINFORCE (RL)</h3>
+                <p>Áp dụng thuật toán Self-critical Baseline: So sánh chu trình lấy mẫu ngẫu nhiên (Sampling) và chu trình tham lam (Greedy) để tối ưu trực tiếp.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SLIDE 5: THỰC NGHIỆM & KẾT QUẢ ==================== -->
+<div class="slide" data-slide="4">
+    <div class="content">
+        <h2 class="anim flex-center">Chương 4: Kết Quả Thực Nghiệm</h2>
+        <div class="section-line center anim anim-d1"></div>
+        
+        <div class="grid-2 anim anim-d2">
+            <div class="img-wrap lg">
+                <img src="length_comparison.png" alt="Length Comparison">
+                <div class="img-caption">Hình 1. Tổng chiều dài Tour theo quy mô đồ thị</div>
+            </div>
+            <div class="img-wrap lg">
+                <img src="gap_comparison.png" alt="Gap Comparison">
+                <div class="img-caption">Hình 2. Khoảng cách (Gap) so với thuật toán NN</div>
+            </div>
+        </div>
+        
+        <div class="anim anim-d3" style="margin-top: 24px; text-align: center;">
+            <p><strong>Nhận xét:</strong> Thuật toán <strong>RL</strong> thể hiện năng lực nội suy vượt trội so với NN thuần túy (tạo ra Gap âm ở N=20, 30). Mạng học cách tối ưu hoá trực tiếp với phần thưởng là tổng quãng đường.</p>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SLIDE 6: TRỰC QUAN LỘ TRÌNH ==================== -->
+<div class="slide" data-slide="5">
+    <div class="content">
+        <h2 class="anim flex-center">Trực Quan Hóa Lộ Trình (Tours)</h2>
+        <div class="section-line center anim anim-d1"></div>
+        
+        <div class="grid-2 anim anim-d2">
+            <div class="img-wrap lg">
+                <img src="sample_tours_n20.png" alt="Sample Tours N=20">
+                <div class="img-caption">Mẫu đường đi (N=20). Mạng RL giảm tối đa các đường cắt chéo (crossings) sinh ra đường mượt mà.</div>
+            </div>
+            <div class="img-wrap lg">
+                <img src="sample_tours_n50.png" alt="Sample Tours N=50">
+                <div class="img-caption">Mẫu đường đi (N=50). Mô hình học máy nội suy cực kì nhanh nhờ xử lý Vectorize trên PyTorch.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SLIDE 7: KẾT LUẬN ==================== -->
+<div class="slide" data-slide="6">
+    <div class="content flex-center">
+        <h2 class="anim">Chương 5: Kết Luận</h2>
+        <div class="section-line center anim anim-d1"></div>
+        <div class="grid-2 anim anim-d2" style="width: 100%;">
+            <div class="card card-navy">
+                <h3>Đóng Góp</h3>
+                <ul>
+                    <li>Xây dựng đường ống (pipeline) hoàn thiện để so sánh các giải pháp kinh điển và AI.</li>
+                    <li>Tích hợp các kỹ thuật hiện đại như Pointer Network, REINFORCE và Self-critical baseline vào đồ án.</li>
+                </ul>
+            </div>
+            <div class="card card-orange">
+                <h3>Hướng Phát Triển</h3>
+                <ul>
+                    <li>Nghiên cứu áp dụng Transformer/GAT thay cho MLP cơ bản.</li>
+                    <li>Triển khai Actor-Critic để gia tăng độ ổn định của quá trình huấn luyện RL.</li>
+                    <li>Thử nghiệm nhiều bộ Benchmark lớn hơn từ TSPLIB.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div>
+
+<!-- Navigation Bar -->
+<div class="navbar">
+    <button class="nav-btn" id="prevBtn" onclick="nav(-1)" disabled>← Trước</button>
+    <div class="progress-container">
+        <div class="slide-counter"><span id="currentCount">1</span> / <span id="totalCount">7</span></div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+    </div>
+    <button class="nav-btn" id="nextBtn" onclick="nav(1)">Tiếp →</button>
+</div>
+
+<script>
+    const slides = document.querySelectorAll('.slide');
+    const N = slides.length;
+    let cur = 0;
+
+    // Minimap
+    const minimapEl = document.getElementById('minimap');
+    for (let i = 0; i < N; i++) {
+        const d = document.createElement('div');
+        d.className = 'dot' + (i === 0 ? ' active' : '');
+        d.onclick = () => go(i);
+        d.title = `Slide ${i + 1}`;
+        minimapEl.appendChild(d);
+    }
+    document.getElementById('totalCount').textContent = N;
+
+    function go(idx) {
+        if (idx < 0 || idx >= N) return;
+        
+        // Remove animation classes from previous slide
+        slides[cur].querySelectorAll('.anim').forEach(el => {
+            el.style.animation = 'none';
+        });
+        
+        slides[cur].classList.remove('active');
+        cur = idx;
+        slides[cur].classList.add('active');
+
+        // Retrigger animations for new slide
+        slides[cur].querySelectorAll('.anim').forEach(el => {
+            el.offsetHeight; // force reflow
+            el.style.animation = '';
+        });
+
+        // Update UI
+        document.getElementById('currentCount').textContent = cur + 1;
+        document.getElementById('prevBtn').disabled = (cur === 0);
+        document.getElementById('nextBtn').disabled = (cur === N - 1);
+        document.getElementById('progressFill').style.width = ((cur + 1) / N * 100) + '%';
+        
+        // Update Minimap
+        minimapEl.querySelectorAll('.dot').forEach((d, i) => {
+            d.classList.toggle('active', i === cur);
+        });
+    }
+
+    function nav(dir) { go(cur + dir); }
+
+    // Keyboard bindings
+    document.addEventListener('keydown', e => {
+        if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); nav(1); }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); nav(-1); }
+        else if (e.key === 'Home') { e.preventDefault(); go(0); }
+        else if (e.key === 'End') { e.preventDefault(); go(N - 1); }
+    });
+
+    // Touch swipe support
+    let touchStartX = 0;
+    document.addEventListener('touchstart', e => touchStartX = e.changedTouches[0].screenX, {passive: true});
+    document.addEventListener('touchend', e => {
+        const dx = touchStartX - e.changedTouches[0].screenX;
+        if (Math.abs(dx) > 50) nav(dx > 0 ? 1 : -1);
+    }, {passive: true});
+
+    // Init
+    go(0);
+</script>
+</body>
+</html>

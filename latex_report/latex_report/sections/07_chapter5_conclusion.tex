@@ -1,0 +1,105 @@
+% ============================================================
+% CHƯƠNG 5: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
+% ============================================================
+\chapter{Kết luận và hướng phát triển}
+\label{chap:conclusion}
+
+\section{Kết luận}
+\label{sec:conclusion}
+
+Đồ án đã hoàn thành đầy đủ các mục tiêu đề ra, cụ thể:
+
+\subsection{Về phân tích dữ liệu}
+\begin{itemize}[noitemsep]
+    \item Phân tích chi tiết bộ dữ liệu IEMOCAP với 2.280 câu nói thuộc 4 lớp cảm xúc, chỉ ra sự mất cân bằng nghiêm trọng (lớp Neutral chiếm 48,2\% trong khi Happiness chỉ chiếm 12,5\%).
+    \item Trình bày quy trình tiền xử lý hoàn chỉnh: từ tín hiệu âm thanh thô $\rightarrow$ Log-Spectrogram $\rightarrow$ ảnh Pseudo-RGB $\rightarrow$ tensor đầu vào CNN.
+    \item Phân tích nguyên nhân nhầm lẫn giữa Neutral và Sadness dưới góc độ xử lý tín hiệu âm thanh.
+\end{itemize}
+
+\subsection{Về cải tiến mô hình}
+\begin{itemize}[noitemsep]
+    \item Triển khai thành công 6 kiến trúc mô hình (AlexNet, AlexNet GAP, ResNet-18, DenseNet-121, EfficientNet-B0, MobileNet-V2) với Transfer Learning từ ImageNet.
+    \item Triển khai hàm lỗi Focal Loss ($\gamma = 2.0$, $\alpha$ tự động) giải quyết hiệu quả vấn đề mất cân bằng dữ liệu.
+    \item Triển khai 3 biến thể EMix (EMix-S, EMix-N, EMix-NS) cho bài toán SER.
+\end{itemize}
+
+\subsection{Về kết quả thực nghiệm}
+\begin{itemize}[noitemsep]
+    \item Mô hình tốt nhất \textbf{EfficientNet-B0 + Focal Loss + EMix-S} đạt:
+    \begin{itemize}[noitemsep]
+        \item Single Fold: \textbf{WA = 80,49\%}, \textbf{UA = 73,25\%}
+        \item 5-Fold CV: \textbf{WA = 69,80\% $\pm$ 7,29\%}, \textbf{UA = 62,27\% $\pm$ 8,18\%}
+    \end{itemize}
+    \item Cải thiện đáng kể accuracy lớp thiểu số Happiness từ 0\% (Baseline) lên \textbf{61,54\%}.
+    \item Giảm 93\% số tham số so với AlexNet gốc (từ 57,02M xuống 4,01M) trong khi đạt hiệu suất vượt trội.
+    \item Kết quả Ablation Study cho thấy xu hướng đóng góp tích cực và mang tính bổ trợ của cả hàm lỗi Focal Loss và kỹ thuật tăng cường dữ liệu EMix-S vào sự cải thiện hiệu năng chung.
+\end{itemize}
+
+\subsection{Tổng kết đóng góp chính}
+
+\begin{table}[H]
+\centering
+\caption{Tổng kết đóng góp của từng kỹ thuật cải tiến}
+\label{tab:contribution}
+\begin{tabular}{llll}
+\toprule
+\textbf{Kỹ thuật} & \textbf{Vai trò} & \textbf{Cải thiện WA} & \textbf{Cải thiện UA} \\
+\midrule
+AlexNet GAP & Giảm overfitting & +27,81\% & +39,89\% \\
+Focal Loss & Xử lý mất cân bằng & +$\sim$4--6\% & +$\sim$10\% \\
+EMix-S & Tăng cường dữ liệu & +$\sim$3--5\% & +$\sim$5--8\% \\
+EfficientNet-B0 & Kiến trúc tối ưu & +$\sim$2--4\% & +$\sim$2--5\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\section{Hạn chế}
+\label{sec:limitations}
+
+\begin{enumerate}[noitemsep]
+    \item \textbf{Bộ dữ liệu:} Chỉ thử nghiệm trên IEMOCAP -- một bộ dữ liệu tiếng Anh, chưa đánh giá trên ngôn ngữ khác (đặc biệt tiếng Việt).
+    \item \textbf{Số lớp cảm xúc:} Chỉ phân loại 4 lớp cơ bản, chưa mở rộng sang các cảm xúc phức tạp hơn.
+    \item \textbf{Biến thiên giữa speakers:} Độ lệch chuẩn 5-Fold CV còn cao ($\sim$7--8\%), cho thấy mô hình vẫn nhạy cảm với phong cách biểu đạt cá nhân.
+    \item \textbf{Đặc trưng:} Chỉ sử dụng Log-Spectrogram, chưa khai thác các đặc trưng bổ sung như MFCC, pitch, energy contour.
+    \item \textbf{Đa phương thức:} Chưa kết hợp thông tin từ kênh text hoặc video có sẵn trong IEMOCAP.
+\end{enumerate}
+
+
+\section{Hướng phát triển}
+\label{sec:future_work}
+
+\begin{enumerate}
+    \item \textbf{Mở rộng bộ dữ liệu:}
+    \begin{itemize}[noitemsep]
+        \item Thử nghiệm trên các bộ dữ liệu SER khác: RAVDESS, EmoDB, MSP-IMPROV.
+        \item Thu thập và xây dựng bộ dữ liệu cảm xúc giọng nói tiếng Việt.
+    \end{itemize}
+    
+    \item \textbf{Cải tiến kiến trúc mô hình:}
+    \begin{itemize}[noitemsep]
+        \item Kết hợp CNN với cơ chế Attention (Self-Attention, Multi-Head Attention).
+        \item Sử dụng kiến trúc Transformer cho bài toán SER (Speech Emotion Transformer).
+        \item Áp dụng mô hình pre-trained lớn: Wav2Vec 2.0, HuBERT cho trích xuất đặc trưng.
+    \end{itemize}
+    
+    \item \textbf{Đa phương thức (Multimodal):}
+    \begin{itemize}[noitemsep]
+        \item Kết hợp audio + text (transcription) sử dụng Late Fusion hoặc Cross-Modal Attention.
+        \item Tích hợp thông tin biểu cảm khuôn mặt (video) để tăng độ chính xác.
+    \end{itemize}
+    
+    \item \textbf{Ứng dụng thực tế:}
+    \begin{itemize}[noitemsep]
+        \item Xây dựng hệ thống nhận dạng cảm xúc thời gian thực (real-time SER).
+        \item Tối ưu mô hình MobileNet-V2 (2,23M params) cho triển khai trên thiết bị di động.
+        \item Tích hợp vào hệ thống tổng đài tự động (Call Center) hoặc trợ lý ảo.
+    \end{itemize}
+    
+    \item \textbf{Cải tiến phương pháp huấn luyện:}
+    \begin{itemize}[noitemsep]
+        \item Áp dụng Curriculum Learning: huấn luyện từ mẫu dễ đến mẫu khó.
+        \item Sử dụng Self-supervised Pre-training trên dữ liệu âm thanh không gán nhãn.
+        \item Nghiên cứu Domain Adaptation để chuyển giao kiến thức giữa các ngôn ngữ.
+    \end{itemize}
+\end{enumerate}

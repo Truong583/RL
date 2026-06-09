@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nghiên Cứu và Cải Tiến Mô Hình Nhận Dạng Cảm Xúc Giọng Nói (SER)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        /* ========================================
+           COLOR SYSTEM — Phenikaa Branding
+           ======================================== */
+        :root {
+            --pnk-navy: #1B3A5C;
+            --pnk-navy-dark: #122840;
+            --pnk-navy-light: #2A5580;
+            --pnk-orange: #E87722;
+            --pnk-orange-light: #F49D5C;
+            --pnk-orange-soft: #FFF3E8;
+
+            --bg-page: #F8FAFC; /* Rất sáng, sạch */
+            --bg-card: #FFFFFF;
+            --bg-element: #F1F5F9;
+
+            --text-heading: #0F172A;
+            --text-body: #334155;
+            --text-muted: #64748B;
+            --text-light: #94A3B8;
+
+            --border-light: #E2E8F0;
+            --border-strong: #CBD5E1;
+
+            /* Accent Colors */
+            --acc-green: #059669; --acc-green-bg: #ECFDF5;
+            --acc-red: #DC2626;   --acc-red-bg: #FEF2F2;
+            --acc-blue: #2563EB;  --acc-blue-bg: #EFF6FF;
+            --acc-purple: #7C3AED;--acc-purple-bg: #F5F3FF;
+
+            /* Gradients */
+            --grad-primary: linear-gradient(135deg, var(--pnk-navy), var(--pnk-navy-light));
+            --grad-accent: linear-gradient(135deg, var(--pnk-orange), #FFA561);
+            --grad-glass: linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7));
+
+            /* Shadows - Soft, premium feel */
+            --shadow-sm: 0 2px 4px rgba(27, 58, 92, 0.04);
+            --shadow-md: 0 4px 12px rgba(27, 58, 92, 0.06);
+            --shadow-lg: 0 12px 32px rgba(27, 58, 92, 0.08);
+            --shadow-hover: 0 16px 40px rgba(232, 119, 34, 0.12);
+
+            /* Radius */
+            --rad-sm: 8px;
+            --rad-md: 14px;
+            --rad-lg: 20px;
+            --rad-xl: 32px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            background-color: var(--bg-page);
+            color: var(--text-body);
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ===== BACKGROUND AMBIENCE ===== */
+        .ambient-bg {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            pointer-events: none; z-index: 0; overflow: hidden;
+        }
+        .blob {
+            position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.15;
+            animation: float 20s infinite alternate ease-in-out;
+        }
+        .blob-1 {
+            width: 600px; height: 600px; background: var(--pnk-navy);
+            top: -200px; right: -100px;
+        }
+        .blob-2 {
+            width: 500px; height: 500px; background: var(--pnk-orange);
+            bottom: -150px; left: -100px; animation-delay: -5s;
+        }
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(-50px, 50px) scale(1.1); }
+        }
+
+        /* ===== SLIDE CONTAINER ===== */
+        .presentation {
+            position: relative; width: 100vw; height: 100vh; z-index: 1;
+        }
+
+        .slide {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            padding: 50px 80px 80px;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            opacity: 0; pointer-events: none;
+            overflow-y: auto; overflow-x: hidden;
+            transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+            transform: translateY(30px) scale(0.98);
+        }
+
+        .slide.active {
+            opacity: 1; pointer-events: all;
+            transform: translateY(0) scale(1);
+        }
+
+        /* Staggered Animations */
+        .slide.active .anim { animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+        .anim-d1 { animation-delay: 0.08s !important; }
+        .anim-d2 { animation-delay: 0.16s !important; }
+        .anim-d3 { animation-delay: 0.24s !important; }
+        .anim-d4 { animation-delay: 0.32s !important; }
+        .anim-d5 { animation-delay: 0.40s !important; }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ===== TYPOGRAPHY ===== */
+        .content { width: 100%; max-width: 1160px; position: relative; }
+
+        h2 {
+            font-size: 2.4rem; font-weight: 800; color: var(--text-heading);
+            margin-bottom: 8px; letter-spacing: -0.02em; line-height: 1.2;
+        }
+
+        .section-line {
+            width: 70px; height: 5px; background: var(--grad-accent);
+            border-radius: 4px; margin-bottom: 30px;
+        }
+        .section-line.center { margin-left: auto; margin-right: auto; }
+
+        h3 { font-size: 1.2rem; font-weight: 700; color: var(--pnk-navy); margin-bottom: 12px; }
+
+        p, li { font-size: 1.05rem; line-height: 1.7; color: var(--text-body); }
+        ul, ol { padding-left: 20px; }
+        li { margin-bottom: 8px; }
+        li::marker { color: var(--pnk-orange); font-weight: bold; }
+        strong { color: var(--text-heading); font-weight: 700; }
+
+        /* ===== LAYOUTS ===== */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+        .flex-center { display: flex; flex-direction: column; align-items: center; text-align: center; }
+
+        /* ===== CARDS (Glassmorphism & Clean) ===== */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-light);
+            border-radius: var(--rad-lg);
+            padding: 28px;
+            box-shadow: var(--shadow-md);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-hover);
+            border-color: rgba(232, 119, 34, 0.3);
+        }
+
+        /* Top Accent Bars */
+        .card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; opacity: 0.9;
+        }
+        .card-navy::before { background: var(--pnk-navy); }
+        .card-orange::before { background: var(--pnk-orange); }
+        .card-green::before { background: var(--acc-green); }
+        .card-red::before { background: var(--acc-red); }
+        .card-purple::before { background: var(--acc-purple); }
+
+        /* ===== STATS ===== */
+        .stat-card { text-align: center; padding: 24px 20px; }
+        .stat-val {
+            font-size: 2.8rem; font-weight: 900; color: var(--pnk-navy);
+            letter-spacing: -0.03em; line-height: 1; margin-bottom: 8px;
+        }
+        .stat-val.orange { color: var(--pnk-orange); }
+        .stat-val.green { color: var(--acc-green); }
+        .stat-label { font-size: 0.9rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+
+        /* ===== BADGES ===== */
+        .badge {
+            display: inline-flex; align-items: center;
+            padding: 4px 12px; border-radius: 24px;
+            font-size: 0.8rem; font-weight: 700; letter-spacing: 0.02em;
+        }
+        .badge-red { background: var(--acc-red-bg); color: var(--acc-red); }
+        .badge-green { background: var(--acc-green-bg); color: var(--acc-green); }
+        .badge-orange { background: var(--pnk-orange-soft); color: var(--pnk-orange); }
+        .badge-navy { background: rgba(27,58,92,0.08); color: var(--pnk-navy); }
+
+        /* ===== IMAGES ===== */
+        .img-wrap { text-align: center; position: relative; border-radius: var(--rad-md); overflow: hidden; }
+        .img-wrap img {
+            width: 100%; height: auto; max-height: 420px; object-fit: contain;
+            border-radius: var(--rad-md);
+            box-shadow: var(--shadow-sm);
+            background: #fff; border: 1px solid var(--border-light);
+            transition: transform 0.4s ease;
+        }
+        .img-wrap:hover img { transform: scale(1.03); }
+        .img-caption { font-size: 0.85rem; color: var(--text-muted); margin-top: 10px; font-style: italic; }
+        .img-wrap.sm img { max-height: 280px; }
+        .img-wrap.lg img { max-height: 500px; }
+
+        /* ===== TABLES ===== */
+        .table-container {
+            background: var(--bg-card); border-radius: var(--rad-md);
+            box-shadow: var(--shadow-sm); border: 1px solid var(--border-light);
+            overflow: hidden; margin: 16px 0;
+        }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th {
+            background: var(--bg-element); color: var(--text-heading);
+            font-weight: 700; padding: 14px 18px; font-size: 0.9rem;
+            border-bottom: 2px solid var(--border-strong);
+        }
+        td { padding: 12px 18px; border-bottom: 1px solid var(--border-light); font-size: 0.95rem; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: rgba(27,58,92,0.02); }
+        tr.best td { background: var(--pnk-orange-soft); color: var(--pnk-navy); font-weight: 600; border-bottom-color: rgba(232,119,34,0.2);}
+
+        /* ===== FORMULAS / CODE ===== */
+        .formula {
+            background: var(--bg-element); border: 1px solid var(--border-strong);
+            border-left: 4px solid var(--pnk-navy); border-radius: var(--rad-sm);
+            padding: 14px 24px; font-family: 'JetBrains Mono', monospace; font-size: 1rem;
+            color: var(--pnk-navy); text-align: center; margin: 12px 0; font-weight: 500;
+        }
+
+        /* ===== ICONS ===== */
+        .icon {
+            width: 52px; height: 52px; border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.6rem; margin-bottom: 16px;
+        }
+        .ic-navy { background: rgba(27,58,92,0.08); color: var(--pnk-navy); }
+        .ic-orange { background: var(--pnk-orange-soft); color: var(--pnk-orange); }
+        .ic-green { background: var(--acc-green-bg); color: var(--acc-green); }
+
+        /* ===== UTILS ===== */
+        .up { color: var(--acc-green); font-weight: 700; }
+        .down { color: var(--acc-red); font-weight: 700; }
+        .dense p, .dense li, .dense td { font-size: 0.9rem; }
+        .dense h2 { font-size: 2rem; }
+
+        /* ===== COVER SLIDE SPECIAL ===== */
+        .cover-slide { text-align: center; padding-top: 20px;}
+        .cover-logo { width: 220px; height: auto; margin-bottom: 30px; }
+        .cover-badge {
+            display: inline-block; padding: 6px 20px;
+            background: var(--pnk-navy); color: white;
+            border-radius: 30px; font-weight: 700; font-size: 0.85rem;
+            letter-spacing: 0.1em; margin-bottom: 24px;
+            box-shadow: 0 4px 12px rgba(27, 58, 92, 0.2);
+        }
+        .cover-title {
+            font-size: 3.2rem; font-weight: 900; color: var(--pnk-navy);
+            line-height: 1.15; margin-bottom: 16px; max-width: 900px;
+        }
+        .cover-subtitle { font-size: 1.4rem; color: var(--pnk-orange); font-weight: 600; margin-bottom: 40px; }
+        .cover-meta {
+            display: flex; justify-content: center; gap: 60px;
+            background: rgba(255,255,255,0.8); backdrop-filter: blur(10px);
+            padding: 24px 48px; border-radius: var(--rad-xl);
+            border: 1px solid var(--border-light); box-shadow: var(--shadow-md);
+        }
+        .meta-col { text-align: center; }
+        .meta-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; font-weight: 700;}
+        .meta-val { font-size: 1.05rem; color: var(--text-heading); font-weight: 600; }
+
+        /* ===== NAVIGATION BAR ===== */
+        .navbar {
+            position: fixed; bottom: 0; left: 0; width: 100%; height: 60px;
+            background: rgba(255,255,255,0.85); backdrop-filter: blur(12px);
+            border-top: 1px solid var(--border-light);
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0 32px; z-index: 100;
+        }
+        .nav-btn {
+            background: var(--bg-card); border: 1px solid var(--border-strong);
+            color: var(--pnk-navy); padding: 8px 20px; border-radius: 8px;
+            font-family: inherit; font-size: 0.9rem; font-weight: 600;
+            cursor: pointer; transition: all 0.2s ease;
+        }
+        .nav-btn:hover:not(:disabled) { background: var(--pnk-navy); color: white; border-color: var(--pnk-navy); }
+        .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        
+        .progress-container { flex: 1; margin: 0 40px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+        .slide-counter { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+        .slide-counter span { color: var(--pnk-orange); font-weight: 800; }
+        
+        .progress-bar { width: 100%; max-width: 400px; height: 4px; background: var(--border-light); border-radius: 2px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--grad-accent); width: 0%; transition: width 0.4s ease; }
+
+        /* ===== MINIMAP ===== */
+        .minimap {
+            position: fixed; right: 20px; top: 50%; transform: translateY(-50%);
+            display: flex; flex-direction: column; gap: 8px; z-index: 100;
+        }
+        .dot {
+            width: 8px; height: 8px; border-radius: 50%; background: var(--border-strong);
+            cursor: pointer; transition: all 0.3s ease;
+        }
+        .dot:hover { background: var(--pnk-navy); transform: scale(1.2); }
+        .dot.active { background: var(--pnk-orange); height: 24px; border-radius: 4px; }
+
+        /* ===== PRINT STYLES FOR PDF ===== */
+        @media print {
+            @page { size: 1920px 1080px landscape; margin: 0; }
+            body, html { 
+                width: 1920px !important; height: 1080px !important; 
+                background: var(--bg-page) !important; 
+                overflow: visible !important; 
+                -webkit-print-color-adjust: exact !important; 
+                print-color-adjust: exact !important; 
+            }
+            .presentation { 
+                position: static !important; width: 100% !important; 
+                height: auto !important; display: block !important; 
+            }
+            .slide {
+                position: relative !important; 
+                width: 1920px !important; height: 1080px !important;
+                display: flex !important; flex-direction: column !important; 
+                justify-content: center !important; align-items: center !important;
+                opacity: 1 !important; transform: none !important; 
+                pointer-events: none !important;
+                page-break-after: always !important; 
+                page-break-inside: avoid !important;
+                background: var(--bg-page) !important;
+            }
+            .slide[data-slide="20"] { background: var(--pnk-navy) !important; }
+            .slide * { opacity: 1 !important; transform: none !important; animation: none !important; }
+            .navbar, .minimap, .ambient-bg { display: none !important; }
+            .card { box-shadow: none !important; border: 1px solid #CBD5E1 !important; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Ambient Background -->
+<div class="ambient-bg">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+</div>
+
+<div class="minimap" id="minimap"></div>
+
+<div class="presentation" id="presentation">
+
+<!-- ==================== SLIDE 1: COVER ==================== -->
+<div class="slide cover-slide active" data-slide="0">
+    <div class="content flex-center">
+        <!-- CHÈN LOGO TRƯỜNG TẠI ĐÂY -->
+        <img src="pnk.jpg" alt="Phenikaa University" class="cover-logo anim">
+        
+        <div class="cover-badge anim anim-d1">BÁO CÁO ĐỒ ÁN CƠ SỞ</div>
+        <div class="cover-title anim anim-d2">Nghiên Cứu và Cải Tiến Mô Hình<br>Nhận Dạng Cảm Xúc Giọng Nói</div>
+        <div class="cover-subtitle anim anim-d3">Speech Emotion Recognition (SER)</div>
+        
+        <div class="cover-meta anim anim-d4">
+            <div class="meta-col">
+                <div class="meta-label">Sinh viên thực hiện</div>
+                <div class="meta-val">Nguyễn Quang Huy (23010454)<br>Phạm Đình Trường (23010136)</div>
+            </div>
+            <div class="meta-col">
+                <div class="meta-label">Giảng viên hướng dẫn</div>
+                <div class="meta-val">Ts. Nguyễn Thị Thúy An</div>
+            </div>
+            <div class="meta-col">
+                <div class="meta-label">Thời gian</div>
+                <div class="meta-val">Tháng 5/2026</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SLIDE 2: NỘI DUNG ==================== -->
+<div class="slide" data-slide="1">
+    <div class="content">
+        <h2 class="anim flex-center">Nội Dung Trình Bày</h2>
+        <div class="section-line center anim anim-d1"></div>
+        <div class="grid-3 anim anim-d2" style="margin-top: 20px;">
+            <div class="card card-navy">
+                <div class="icon ic-navy">📖</div>
+                <h3>Chương 1: Tổng Quan</h3>
+                <p>Đặt vấn đề, mục tiêu và phạm vi nghiên cứu của bài toán SER.</p>
+            </div>
+            <div class="card card-orange">
+                <div class="icon ic-orange">🧠</div>
+                <h3>Chương 2: Cơ Sở Lý Thuyết</h3>
+                <p>Khái quát về xử lý tín hiệu, mạng CNN, Transfer Learning, Focal Loss và EMix.</p>
+            </div>
+            <div class="card card-green">
+                <div class="icon ic-green">⚙️</div>
+                <h3>Chương 3: Phương Pháp</h3>
+                <p>Pipeline trích xuất đặc trưng, dữ liệu IEMOCAP và kiến trúc mô hình.</p>
+            </div>
+        </div>
+        <div class="grid-2 anim anim-d3" style="margin-top: 24px; max-width: 760px; margin-left: auto; margin-right: auto;">
+            <div class="card card-purple">
+                <div class="icon ic-navy">📊</div>
+                <h3>Chương 4: Thực Nghiệm</h3>
+                <p>So sánh kết quả 6 mô hình, phân tích chi tiết, Ablation Study và 5-Fold CV.</p>
+            </div>
+            <div class="card card-red">
+                <div class="icon ic-orange">🎯</div>
+                <h3>Chương 5: Kết Luận</h3>
+                <p>Đánh giá tổng thể, tổng kết đóng góp và đề xuất hướng phát triển.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SLIDE 3: ĐẶT VẤN ĐỀ ==================== -->
+<div class="slide" data-slide="2">
+    <div class="content">
+        <h2 class="anim">Chương 1: Đặt Vấn Đề</h2>
+        <div class="section-line anim anim-d1"></div>
+        <div class="grid-2">
+            <div class="anim anim-d2">
+                <h3>SER (Speech Emotion Recognition) là gì?</h3>
+                <p>Nhận dạng tự động trạng thái cảm xúc từ giọng nói thông qua việc phân tích các đặc trưng như <strong>cao độ (pitch), cường độ (energy), tốc độ nói</strong> và <strong>chất lượng giọng</strong>.</p>
+                <h3 style="margin-top: 24px;">Ứng dụng thực tiễn</h3>
+                <ul>
+                    <li><strong>Y tế:</strong> Phát hiện dấu hiệu trầm cảm, lo âu.</li>
+                    <li><strong>CSKH:</strong> Nhận biết thái độ khách hàng qua tổng đài.</li>
+                    <li><strong>Trợ lý ảo:</strong> Tương tác tự nhiên hơn (Siri, Alexa).</li>
+                    <li><strong>An ninh:</strong> Cảnh báo bất thường trong các cuộc gọi khẩn cấp.</li>
+                </ul>
+            </div>
+            <div class="anim anim-d3">
+                <h3>3 Thách thức kỹ thuật lớn</h3>
+                <div class="card card-red" style="margin-bottom: 16px; padding: 20px;">
+                    <strong style="color:var(--acc-red);">1. Mất cân bằng dữ liệu cực đoan</strong>
+                    <p style="margin-top:4px;">Cảm xúc Neutral chiếm đa số (48.2%), trong khi Happiness chỉ chiếm rất ít (12.5%).</p>
+                </div>
+                <div class="card card-orange" style="margin-bottom: 16px; padding: 20px;">
+                    <strong style="color:var(--pnk-orange);">2. Tương đồng âm học (Acoustic similarity)</strong>
+                    <p style="margin-top:4px;">Neutral và Sadness đều có cao độ thấp, tốc độ chậm, rất khó phân biệt.</p>
+                </div>
+                <div class="card card-navy" style="padding: 20px;">
+                    <strong style="color:var(--pnk-navy);">3. Tính phụ thuộc vào người nói (Speaker dependency)</strong>
+                    <p style="margin-top:4px;">Mỗi cá nhân biểu đạt cảm xúc khác nhau, yêu cầu mô hình tổng quát hóa cao.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SLIDE 4: MỤC TIÊU ==================== -->
+<div class="slide" data-slide="3">
+    <div class="content flex-center">
+        <h2 class="anim">Mục Tiêu Đồ Án</h2>
+        <div class="section-line center anim anim-d1"></div>
+        <p class="anim anim-d2" style="font-size: 1.15rem; margin-bottom: 30px;">Cải tiến mô hình Baseline (AlexNet + Cross Entropy) bằng 3 kỹ thuật cốt lõi:</p>
+        
+        <div class="grid-3 anim anim-d3" style="width: 100%;">
+            <div class="card card-navy flex-center">
+                <div class="icon ic-navy">🔀</div>
+                <h3>EMix Augmentation</h3>
+                <p>Tăng cường dữ liệu có chiến lược. Trộn các mẫu dữ liệu cùng nhãn (EMix-S) hoặc với nhiễu nền (EMix-N).</p>
+            </div>
+            <div class="card card-orange flex-center">
+                <div class="icon ic-orange">🏗️</div>
+                <h3>Transfer Learning</h3>
+                <p>Ứng dụng các kiến trúc học sâu tiên tiến (ResNet, DenseNet, EfficientNet, MobileNet) để trích xuất đặc trưng.</p>
+            </div>
+            <div class="card card-green flex-center">
+                <div class="icon ic-green">🎯</div>
+                <h3>Focal Loss</h3>
+                <p>Thay thế hàm lỗi Cross Entropy, ép mô hình tập trung học các mẫu khó thuộc các lớp thiểu số.</p>
+            </div>
+        </div>
+        
+        <div class="card card-navy anim anim-d4" style="margin-top: 30px; padding: 20px 40px; background: rgba(27,58,92,0.03);">
+            <strong>📌 Phạm vi đánh giá:</strong> Đánh giá mô hình theo giao thức <strong>Speaker-Independent</strong> trên bộ dữ liệu <strong>IEMOCAP</strong> (4 lớp: Anger, Sadness, Happiness, Neutral).
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SLIDE 5: TIỀN XỬ LÝ ==================== -->
+<div class="slide dense" data-slide="4">
+    <div class="content">
+        <h2 class="anim">Chương 2 & 3: Xử Lý Tín Hiệu & Trích Xuất Đặc Trưng</h2>
+        <div class="section-line anim anim-d1"></div>
+        
+        <div class="grid-2 anim anim-d2">
+            <div>
+                <h3>1. Bộ lọc tiền nhấn (Pre-emphasis)</h3>
+                <div class="formula">y(t) = x(t) − 0.97 · x(t−1)</div>
+                <p>Bộ lọc thông cao giúp khuếch đại dải tần số cao, nhấn mạnh các phụ âm và biểu cảm tinh tế.</p>
+                
+                <h3 style="margin-top:24px;">2. STFT & Log-Spectrogram</h3>
+                <div class="formula">S_dB(m,k) = 20 · log₁₀(|X(m,k)|)</div>
+                <p>Sử dụng cửa sổ Hamming 40ms, bước trượt 10ms. Chỉ giữ lại <strong>200 băng tần số thấp nhất</strong> (< 4kHz) chứa thông tin ngữ điệu chính.</p>
+                
+                <h3 style="margin-top:24px;">3. Chuẩn hóa Pseudo-RGB</h3>
+                <p>Cắt phổ đồ thành các đoạn (200x300). Áp dụng MinMax Scaler, nhân bản thành 3 kênh ảnh, resize về (3x256x256) để phù hợp với CNN.</p>
+            </div>
+            <div class="flex-center">
+                <div class="card card-navy" style="width: 100%; text-align:left;">
+                    <h3 style="margin-bottom:16px;">Pipeline Tiền Xử Lý</h3>
+                    <ol style="padding-left:16px; display:flex; flex-direction:column; gap:10px;">
+                        <li><strong>Audio thô:</strong> File .wav (16 kHz)</li>
+                        <li><strong>Lọc:</strong> Pre-emphasis filter</li>
+                        <li><strong>STFT:</strong> Chuyển miền thời gian sang miền tần số</li>
+                        <li><strong>Đặc trưng:</strong> Log-Spectrogram (dB)</li>
+                        <li><strong>Phân đoạn:</strong> Cắt đoạn 200x300 khung</li>
+                        <li><strong>ImageNet Format:</strong> Pseudo-RGB (3x256x256)</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SLIDE 6: FOCAL LOSS & EMIX ==================== -->
+<div class="slide dense" data-slide="5">
+    <div class="content">
+        <h2 class="anim">Focal Loss & EMix Augmentation</h2>
+        <div class="section-line anim anim-d1"></div>
+        <div class="grid-2">
+            <div class="anim anim-d2">
+                <h3>Focal Loss <span class="badge badge-red">Chống mất cân bằng</span></h3>
+                <div class="formula" style="font-size:1.1rem;">FL(pₜ) = −αₜ · (1 − pₜ)<sup>γ</sup> · log(pₜ)</div>
+                <ul>
+                    <li><strong style="color:var(--pnk-navy);">Cơ chế:</strong> Hệ số <code>(1 - pₜ)<sup>γ</sup></code> làm giảm triệt để loss của các mẫu dễ dự đoán. Khi <code>γ = 2.0</code>, mô hình buộc phải "tập trung" học các mẫu khó (thường thuộc lớp thiểu số).</li>
+                    <li><strong style="color:var(--pnk-navy);">Trọng số αₜ:</strong> Tự động tính toán dựa trên nghịch đảo tần suất lớp trong tập huấn luyện.</li>
+                </ul>
+                <div class="card" style="margin-top: 16px; padding:16px; background: #fff5f5; border: 1px solid #fecaca;">
+                    <strong>Vấn đề của Cross Entropy:</strong>
+                    <p style="margin-top:4px; font-size:0.9rem;">CE xử lý mọi mẫu như nhau. Với dữ liệu mất cân bằng nặng, loss tổng luôn bị chi phối bởi số lượng khổng lồ của lớp đa số.</p>
+                </div>
+            </div>
+            <div class="anim anim-d3">
+                <h3>EMix Augmentation <span class="badge badge-green">Tăng cường dữ liệu</span></h3>
+                <div class="card card-navy" style="margin-bottom: 12px; padding:16px;">
+                    <strong style="font-size:1.05rem;">EMix-S (Same-class)</strong>
+                    <div class="formula" style="padding:8px; font-size:0.85rem; margin:8px 0;">x̃ᵢ = λ·xᵢ + (1−λ)·xⱼ &nbsp; (yᵢ = yⱼ)</div>
+                    <p style="font-size:0.9rem;">Trộn ngẫu nhiên 2 mẫu <strong>cùng lớp cảm xúc</strong>. Củng cố ranh giới quyết định của mô hình.</p>
+                </div>
+                <div class="card card-orange" style="margin-bottom: 12px; padding:16px;">
+                    <strong style="font-size:1.05rem;">EMix-N (Neutral Mixup)</strong>
+                    <div class="formula" style="padding:8px; font-size:0.85rem; margin:8px 0;">x̃ᵢ = λ·xᵢ + (1−λ)·x_neu &nbsp; (λ ≥ 0.5)</div>
+                    <p style="font-size:0.9rem;">Trộn mẫu cảm xúc với mẫu Neutral như một dạng nhiễu nền. Nhãn mục tiêu giữ nguyên.</p>
+                </div>
+                <div class="card card-purple" style="padding:16px;">
+                    <strong style="font-size:1.05rem;">EMix-NS (Combined)</strong>
+                    <p style="font-size:0.9rem; margin-top:4px;">Kết hợp xen kẽ EMix-S và EMix-N ngẫu nhiên với xác suất 50/50 theo từng mini-batch.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SLIDE 7: IEMOCAP ==================== -->
+<div class="slide" data-slide="6">
+    <div class="content">
+        <h2 class="anim">Bộ Dữ Liệu IEMOCAP</h2>
+        <div class="section-line anim anim-d1"></div>
+        <div class="grid-2">
+            <div class="anim anim-d2">
+                <h3>Đặc điểm dữ liệu</h3>
+                <ul>
+                    <li><strong>Nguồn:</strong> ĐH Nam California (USC), công bố 2008.</li>
+                    <li><strong>Quy mô:</strong> 10 diễn viên (5 Nam, 5 Nữ) chia thành 5 Sessions.</li>
+                    <li><strong>Lựa chọn:</strong> Chỉ sử dụng đoạn hội thoại <strong>ngẫu hứng (Improvised)</strong> để đảm bảo ngữ điệu tự nhiên nhất.</li>
+                </ul>
+                
+                <h3 style="margin-top:24px;">Phân bổ thống kê (Sau khi lọc)</h3>
+                <div class="table-container">
+                    <table>
+                        <tr><th>Cảm xúc</th><th>Số câu</th><th>Tỉ lệ</th></tr>
+                        <tr><td>Neutral (Bình thường)</td><td>1.099</td><td><strong>48.2%</strong></td></tr>
+                        <tr><td>Sadness (Buồn bã)</td><td>608</td><td>26.7%</td></tr>
+                        <tr><td>Anger (Tức giận)</td><td>289</td><td>12.7%</td></tr>
+                        <tr><td>Happiness (Vui vẻ)</td><td>284</td><td><strong>12.5%</strong></td></tr>
+                        <tr class="best"><td><strong>Tổng cộng</strong></td><td><strong>2.280</strong></td><td>100%</td></tr>
+                    </table>
+                </div>
+            </div>
+            <div class="anim anim-d3">
+                <div class="img-wrap sm">
+                    <img src="data_distribution.png" alt="Data Distribution">
+                    <div class="img-caption">Biểu đồ 1: Phân bổ mẫu theo nhãn cảm xúc</div>
+                </div>
+                <div class="img-wrap sm" style="margin-top:16px;">
+                    <img src="speaker_distribution.png" alt="Speaker Distribution">
+                    <div class="img-caption">Biểu đồ 2: Phân bổ mẫu theo 10 Speaker (5 Session)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SLIDE 8: KIẾN TRÚC & HUẤN LUYỆN ==================== -->
+<div class="slide dense" data-slide="7">
+    <div class="content">
+        <h2 class="anim">Kiến Trúc Mô Hình & Giao Thức Đánh Giá</h2>
+        <div class="section-line anim anim-d1"></div>
+        
+        <div class="anim anim-d2 table-container">
+            <table>
+                <tr><th>Mô hình CNN</th><th>Đặc điểm nổi bật</th><th>Lớp phân loại cuối</th><th>Số lượng tham số</th></tr>
+                <tr><td>AlexNet (Baseline)</td><td>Cấu trúc kinh điển, 3 lớp FC lớn</td><td>FC(4096, 4)</td><td>57.02M</td></tr>
+                <tr><td>AlexNet GAP</td><td>Thay 3 FC bằng Global Average Pooling</td><td>Conv 1×1 + AvgPool</td><td>2.47M <span class="up">(↓96%)</span></td></tr>
+                <tr><td>ResNet-18</td><td>Residual block chống vanishing gradient</td><td>FC(512, 4)</td><td>11.18M</td></tr>
+                <tr><td>DenseNet-121</td><td>Mạng kết nối dày đặc (Dense block)</td><td>FC(1024, 4)</td><td>6.96M</td></tr>
+                <tr class="best"><td><strong>EfficientNet-B0</strong> ⭐</td><td>Tối ưu Compound Scaling (Sâu-Rộng-Độ phân giải)</td><td>FC(1280, 4)</td><td>4.01M</td></tr>
+                <tr><td>MobileNet-V2</td><td>Depthwise Separable Convolution siêu nhẹ</td><td>FC(1280, 4)</td><td>2.23M</td></tr>
+            </table>
+        </div>
+        
+        <div class="grid-2 anim anim-d3" style="margin-top:24px;">
+            <div class="card card-navy">
+                <h3>Cấu Hình Huấn Luyện</h3>
+                <ul style="margin:0;">
+                    <li><strong>Optimizer:</strong> AdamW</li>
+                    <li><strong>Learning Rate:</strong> 10⁻⁴</li>
+                    <li><strong>Batch size:</strong> 64</li>
+                    <li><strong>Epochs:</strong> 60</li>
+                    <li><strong>Phần cứng:</strong> NVIDIA RTX 3060</li>
+                </ul>
+            </div>
+            <div class="card card-orange">
+                <h3>Speaker-Independent Split</h3>
+                <p style="margin-bottom:8px;">Để đảm bảo tính tổng quát hóa trên giọng lạ, dữ liệu được chia theo người nói (Speaker ID):</p>
+                <ul style="margin:0;">
+                    <li><strong>Train:</strong> 8 speakers (4 Sessions)</li>
+                    <li><strong>Validation:</strong> 1 speaker Nữ (chọn model)</li>
+                    <li><strong>Test:</strong> 1 speaker Nam (đánh giá cuối)</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SLIDE 9: KẾT QUẢ CHÍNH ==================== -->
+<div class="slide" data-slide="8">
+    <div class="content">
+        <h2 class="anim">Chương 4: Kết Quả Thực Nghiệm Tổng Hợp</h2>
+        <div class="section-line anim anim-d1"></div>
+        <div class="table-container anim anim-d2">
+            <table>
+                <tr><th>#</th><th>Mô hình</th><th>Hàm lỗi</th><th>Augmentation</th><th>Tham số</th><th>WA (%)</th><th>UA (%)</th></tr>
+                <tr><td>1</td><td>AlexNet (Baseline)</td><td>Cross Entropy</td><td>Không</td><td>57.02M</td><td class="down">50.73</td><td class="down">25.00</td></tr>
+                <tr><td>2</td><td>AlexNet GAP</td><td>Cross Entropy</td><td>Không</td><td>2.47M</td><td>78.54</td><td>64.89</td></tr>
+                <tr><td>3</td><td>ResNet-18</td><td>Focal Loss</td><td>EMix-S</td><td>11.18M</td><td>76.10</td><td>64.37</td></tr>
+                <tr><td>4</td><td>DenseNet-121</td><td>Focal Loss</td><td>EMix-S</td><td>6.96M</td><td>68.78</td><td>66.48</td></tr>
+                <tr class="best"><td>5</td><td><strong>EfficientNet-B0</strong> ⭐</td><td><strong>Focal Loss</strong></td><td><strong>EMix-S</strong></td><td><strong>4.01M</strong></td><td class="up"><strong>80.49</strong></td><td class="up"><strong>73.25</strong></td></tr>
+                <tr><td>6</td><td>MobileNet-V2</td><td>Focal Loss</td><td>EMix-S</td><td>2.23M</td><td>76.59</td><td>71.15</td></tr>
+            </table>
+        </div>
+        
+        <div class="grid-3 anim anim-d3" style="margin-top:24px;">
+            <div class="card stat-card card-green">
+                <div class="stat-val green">80.49%</div>
+                <div class="stat-label">Weighted Accuracy Cao Nhất</div>
+            </div>
+            <div class="card stat-card card-navy">
+                <div class="stat-val">73.25%</div>
+                <div class="stat-label">Unweighted Accuracy Cao Nhất</div>
+            </div>
+            <div class="card stat-card card-orange">
+                <div class="stat-val orange">↓93%</div>
+                <div class="stat-label">Tham Số vs Baseline (4.01M vs 57M)</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SLIDE 10: BIỂU ĐỒ ==================== -->
+<div class="slide" data-slide="9">
+    <div class="content flex-center">
+        <h2 class="anim">Biểu Đồ So Sánh Hiệu Năng</h2>
+        <div class="section-line center anim anim-d1"></div>
+        <div class="grid-2 anim anim-d2" style="width: 100%; margin-bottom: 20px;">
+            <div class="img-wrap">
+                <img src="comparison_wa_ua.png" alt="So sánh WA và UA">
+                <div class="img-caption">Biểu đồ so sánh WA và UA giữa 6 cấu hình mô hình</div>
+            </div>
+            <div class="img-wrap">
+                <img src="comparison_params_vs_wa.png" alt="Tham số vs Hiệu năng">
+                <div class="img-caption">Mối tương quan giữa kích thước mô hình (Tham số) và độ chính xác</div>
+            </div>
+        </div>
+        <div class="img-wrap lg anim anim-d3" style="width: 100%;">
+            <img src="summary_figure.png" alt="Tổng hợp">
+            <div class="img-caption">Biểu đồ tổng hợp độ chính xác tổng thể và theo từng lớp cảm xúc</div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SLIDE 11: BASELINE ==================== -->
+<div class="slide" data-slide="10">
+    <div class="content">
+        <h2 class="anim">Phân Tích: Sự Thất Bại Của Baseline</h2>
+        <div class="section-line anim anim-d1"></div>
+        <div class="grid-2">
+            <div class="anim anim-d2">
+                <div class="img-wrap">
+                    <img src="alexnet_baseline_curves.png" alt="Training Curves">
+                    <div class="img-caption">Loss/Accuracy Curves: AlexNet + CE (Baseline)</div>
+                </div>
+            </div>
+            <div class="anim anim-d3 flex-center">
+                <div class="img-wrap sm" style="margin-bottom: 20px;">
+                    <img src="alexnet_baseline_conf.png" alt="Confusion Matrix">
+                    <div class="img-caption">Ma trận nhầm lẫn: Phân loại 100% vào Neutral</div>
+                </div>
+                <div class="card card-red" style="width:100%; text-align:left;">
+                    <h3 style="color:var(--acc-red);">Tại sao UA chỉ đạt 25.00%?</h3>
+                    <ul style="margin-top:10px;">
+                        <li><strong>Majority Class Bias:</strong> Mô hình gom tất cả mẫu dự đoán vào lớp Neutral để tối thiểu hóa loss tổng.</li>
+                        <li><strong>Overfitting:</strong> AlexNet có lớp Fully Connected khổng lồ (57 triệu tham số) dễ dàng học thuộc lòng tập Train nhưng thất bại trên tập Test.</li>
+                        <li><strong>CE Loss:</strong> Bất lực trước sự mất cân bằng 4:1 giữa Neutral và Happiness.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SLIDE 12: ALEXNET GAP ==================== -->
+<div class="slide" data-slide="11">
+    <div class="content">
+        <h2 class="anim">Giải Pháp 1: Lớp Global Average Pooling (GAP)</h2>
+        <div class="section-line anim anim-d1"></div>
+        <div class="grid-2">
+            <div class="anim anim-d2">
+                <div class="img-wrap">
+                    <img src="alexnet_gap_cross_entropy_curves.png" alt="GAP Curves">
+                    <div class="img-caption">Loss/Accuracy Curves: AlexNet GAP + CE</div>
+                </div>
+            </div>
+            <div class="anim anim-d3 flex-center">
+                <div class="img-wrap sm" style="margin-bottom: 20px;">
+                    <img src="alexnet_gap_cross_entropy_conf.png" alt="GAP Confusion">
+                    <div class="img-caption">Ma trận nhầm lẫn: WA=78.54%, UA=64.89%</div>
+                </div>
+                <div class="card card-navy" style="width:100%; text-align:left;">
+                    <h3>Sự cải thiện vượt bậc</h3>
+                    <ul style="margin-top:10px;">
+                        <li>Cắt bỏ 3 lớp FC, thay bằng GAP giúp giảm <strong class="up">96% tham số</strong> (57M → 2.47M).</li>
+                        <li>Tránh được Overfitting, UA tăng vọt từ 25% lên <strong class="up">64.89%</strong>.</li>
+                        <li><strong style="color:var(--pnk-orange);">Hạn chế:</strong> Do vẫn dùng Cross Entropy, độ chính xác của lớp thiểu số Happiness vẫn rất lẹt đẹt (chỉ 38.46%).</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SLIDE 13: EFFICIENTNET ==================== -->
+<div class="slide" data-slide="12">
+    <div class="content">
+        <h2 class="anim">Mô Hình Tối Ưu: EfficientNet-B0 + Focal + EMix-S</h2>
+        <div class="section-line anim anim-d1"></div>
+        <div class="grid-2">
+            <div class="anim anim-d2">
+                <div class="img-wrap">
+                    <img src="efficientnet_focal_loss_curves.png" alt="EfficientNet Curves">
+                    <div class="img-caption">Đồ thị huấn luyện cho thấy sự hội tụ rất ổn định</div>
+                </div>
+            </div>
+            <div class="anim anim-d3 flex-center">
+                <div class="img-wrap sm" style="margin-bottom: 20px;">
+                    <img src="efficientnet_focal_loss_conf.png" alt="EfficientNet Confusion">
+                    <div class="img-caption">Ma trận nhầm lẫn xuất sắc: WA=80.49%, UA=73.25%</div>
+                </div>
+                <div class="grid-2" style="width:100%; gap:16px;">
+                    <div class="card card-green" style="padding: 16px; text-align:center;">
+                        <div class="stat-val green" style="font-size:2rem;">80.49%</div>
+                        <div class="stat-label">Weighted Accuracy</div>
+                    </div>
+                    <div class="card card-purple" style="padding: 16px; text-align:center;">
+                        <div class="stat-val" style="font-size:2rem; color:var(--acc-purple);">61.54%</div>
+                        <div class="stat-label">Happiness (0%→61%)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SLIDE 14: CÁC MODEL KHÁC ==================== -->
+<div class="slide" data-slide="13">
+    <div class="content flex-center">
+        <h2 class="anim">So Sánh Ma Trận Nhầm Lẫn Các Kiến Trúc</h2>
+        <div class="section-line center anim anim-d1"></div>
+        <div class="grid-3 anim anim-d2" style="width: 100%; margin-bottom: 24px;">
+            <div class="img-wrap sm">
+                <img src="resnet_focal_loss_conf.png" alt="ResNet">
+                <div class="img-caption">ResNet-18 (UA = 64.37%)</div>
+            </div>
+            <div class="img-wrap sm">
+                <img src="densenet_focal_loss_conf.png" alt="DenseNet">
+                <div class="img-caption">DenseNet-121 (UA = 66.48%)</div>
+            </div>
+            <div class="img-wrap sm">
+                <img src="mobilenet_focal_loss_conf.png" alt="MobileNet">
+                <div class="img-caption">MobileNet-V2 (UA = 71.15%)</div>
+            </div>
+        </div>
+        <div class="card card-navy anim anim-d3" style="width: 100%;">
+            <p><strong>Nhận xét:</strong> MobileNet-V2 thể hiện tiềm năng cực lớn. Dù chỉ có <strong>2.23 triệu tham số</strong> (nhẹ nhất trong các mô hình thử nghiệm), kiến trúc này vẫn đạt UA cao thứ hai (71.15%). Rất phù hợp để triển khai thực tế trên các thiết bị nhúng và di động.</p>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SLIDE 15: PER-CLASS ==================== -->
+<div class="slide dense" data-slide="14">
+    <div class="content">
+        <h2 class="anim">Phân Tích Độ Chính Xác Từng Lớp Cảm Xúc</h2>
+        <div class="section-line anim anim-d1"></div>
+        <div class="grid-2">
+            <div class="anim anim-d2">
+                <div class="table-container">
+                    <table>
+                        <tr><th>Mô hình</th><th>Anger</th><th>Sadness</th><th>Happiness</th><th>Neutral</th></tr>
+                        <tr><td>Baseline</td><td class="down">0%</td><td class="down">0%</td><td class="down">0%</td><td>100%</td></tr>
+                        <tr><td>AlexNet GAP</td><td>84.6%</td><td>56.4%</td><td>38.4%</td><td>80.0%</td></tr>
+                        <tr><td>ResNet-18</td><td>84.6%</td><td>53.8%</td><td>38.4%</td><td>80.6%</td></tr>
+                        <tr><td>DenseNet-121</td><td>69.2%</td><td>61.5%</td><td>53.8%</td><td>81.3%</td></tr>
+                        <tr class="best"><td><strong>EfficientNet-B0</strong></td><td class="up"><strong>92.3%</strong></td><td><strong>61.5%</strong></td><td class="up"><strong>61.5%</strong></td><td><strong>77.6%</strong></td></tr>
+                        <tr><td>MobileNet-V2</td><td>84.6%</td><td>64.1%</td><td>53.8%</td><td>81.9%</td></tr>
+                    </table>
+                </div>
+                <div class="card card-navy" style="margin-top:16px;">
+                    <ul style="margin:0;">
+                        <li><strong>Anger:</strong> Tăng từ 0% lên 92.3% — âm lượng lớn dễ nhận biết.</li>
+                        <li><strong>Happiness:</strong> Lớp thiểu số nhất cải thiện rực rỡ lên 61.5% nhờ Focal Loss.</li>
+                        <li><strong style="color:var(--pnk-orange);">Sadness:</strong> Vẫn là lớp khó nhất do đặc tính quá giống lớp Neutral.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="anim anim-d3">
+                <div class="img-wrap">
+                    <img src="comparison_per_class.png" alt="Heatmap" style="max-height: 400px;">
+                    <div class="img-caption">Heatmap so sánh Per-class Accuracy trực quan</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SLIDE 16: ABLATION ==================== -->
+<div class="slide dense" data-slide="15">
+    <div class="content">
+        <h2 class="anim">Ablation Study: Đóng Góp Của Từng Kỹ Thuật</h2>
+        <div class="section-line anim anim-d1"></div>
+        <div class="grid-2">
+            <div class="anim anim-d2">
+                <div class="table-container">
+                    <table>
+                        <tr><th>Cấu hình (EfficientNet)</th><th>Loss</th><th>Aug</th><th>WA</th><th>UA</th></tr>
+                        <tr><td><span class="badge badge-red">A (Cơ sở)</span></td><td>CE</td><td>Không</td><td>74.15</td><td>58.46</td></tr>
+                        <tr><td><span class="badge badge-orange">B (+Focal)</span></td><td>Focal</td><td>Không</td><td>77.07</td><td>66.83</td></tr>
+                        <tr class="best"><td><span class="badge badge-green">C (+EMix-S)</span> ⭐</td><td>Focal</td><td>EMix-S</td><td><strong>80.49</strong></td><td><strong>73.25</strong></td></tr>
+                        <tr><td><span class="badge badge-purple">D (EMix-NS)</span></td><td>Focal</td><td>Mix-NS</td><td>78.54</td><td>70.98</td></tr>
+                    </table>
+                </div>
+                <div class="img-wrap sm" style="margin-top: 16px;">
+                    <img src="efficientnet_ce_no_emix_conf.png" alt="Config A">
+                    <div class="img-caption">Config A: Không Focal Loss, Không Augmentation (UA=58.46%)</div>
+                </div>
+            </div>
+            <div class="anim anim-d3">
+                <div class="card card-orange" style="margin-bottom:16px;">
+                    <h3>Thêm Focal Loss (A → B)</h3>
+                    <p>Cải thiện mạnh mẽ <strong class="up">+8.37% UA</strong>. Khẳng định vai trò thiết yếu của Focal Loss trong việc ép mô hình học các mẫu lớp thiểu số thay vì học vẹt Neutral.</p>
+                </div>
+                <div class="card card-green" style="margin-bottom:16px;">
+                    <h3>Thêm EMix-S (B → C)</h3>
+                    <p>Tiếp tục tăng <strong class="up">+6.42% UA</strong>. Việc mixup các mẫu cùng một lớp cảm xúc giúp mở rộng không gian đặc trưng, củng cố ranh giới phân loại rất tốt.</p>
+                </div>
+                <div class="card card-navy">
+                    <h3>Chiến lược Mixup (C vs D)</h3>
+                    <p>Trộn cùng lớp (EMix-S) tốt hơn trộn với nhiễu Neutral (EMix-NS) <strong class="up">+2.27% UA</strong>. EMix-NS làm mờ nhạt đặc trưng mục tiêu.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SLIDE 17: 5-FOLD ==================== -->
+<div class="slide dense" data-slide="16">
+    <div class="content">
+        <h2 class="anim">Đánh Giá Chéo 5-Fold Cross-Validation</h2>
+        <div class="section-line anim anim-d1"></div>
+        <div class="grid-2">
+            <div class="anim anim-d2">
+                <div class="table-container">
+                    <table>
+                        <tr><th>Fold</th><th>Val (Nữ)</th><th>Test (Nam)</th><th>WA (%)</th><th>UA (%)</th></tr>
+                        <tr><td>Fold 1</td><td>1F</td><td>1M</td><td class="up">80.98</td><td class="up">74.25</td></tr>
+                        <tr><td>Fold 2</td><td>2F</td><td>2M</td><td>65.87</td><td>65.11</td></tr>
+                        <tr><td>Fold 3</td><td>3F</td><td>3M</td><td>69.71</td><td>61.76</td></tr>
+                        <tr><td>Fold 4</td><td>4F</td><td>4M</td><td>71.04</td><td>57.73</td></tr>
+                        <tr><td>Fold 5</td><td>5F</td><td>5M</td><td class="down">61.39</td><td class="down">52.51</td></tr>
+                        <tr class="best"><td colspan="3"><strong>Mean ± Std</strong></td><td><strong>69.80 ± 7.29</strong></td><td><strong>62.27 ± 8.18</strong></td></tr>
+                    </table>
+                </div>
+                <div class="img-wrap" style="margin-top:16px;">
+                    <img src="crossval_results.png" alt="5-Fold Boxplot" style="max-height: 200px;">
+                    <div class="img-caption">Sự biến động hiệu năng giữa 5 phiên hội thoại (Sessions)</div>
+                </div>
+            </div>
+            <div class="anim anim-d3">
+                <div class="card card-navy" style="margin-bottom: 16px;">
+                    <h3>Tại sao cần 5-Fold CV?</h3>
+                    <p>Đánh giá trên 1 fold duy nhất mang tính ngẫu nhiên cao do đặc trưng giọng nói của Speaker đó. 5-Fold đánh giá quét qua toàn bộ 10 speakers, mang lại kết quả thống kê tin cậy hơn.</p>
+                </div>
+                <div class="img-wrap sm">
+                    <img src="efficientnet_focal_cv_fold1_conf.png" alt="Fold 1">
+                    <div class="img-caption">Chi tiết Ma trận nhầm lẫn của Fold 1 (Mức tốt nhất)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SLIDE 18: PHÂN TÍCH CV ==================== -->
+<div class="slide" data-slide="17">
+    <div class="content">
+        <h2 class="anim flex-center">So Sánh: Single Fold vs 5-Fold CV</h2>
+        <div class="section-line center anim anim-d1"></div>
+        <div class="grid-2 anim anim-d2" style="margin-bottom:30px;">
+            <div class="card flex-center" style="border: 2px solid var(--border-light);">
+                <div class="badge badge-orange" style="margin-bottom:16px;">Đánh Giá Đơn Lẻ (Single Fold)</div>
+                <div class="stat-val">80.49%</div><div class="stat-label">Weighted Accuracy</div>
+                <div class="stat-val" style="margin-top:16px;">73.25%</div><div class="stat-label">Unweighted Accuracy</div>
+                <p style="margin-top:20px; font-size:0.9rem; color:var(--text-muted);">Kết quả cao nhưng thiếu tính đại diện, phụ thuộc vào chất giọng của Speaker 1M.</p>
+            </div>
+            <div class="card card-green flex-center">
+                <div class="badge badge-green" style="margin-bottom:16px;">5-Fold Cross-Validation</div>
+                <div class="stat-val green">69.80%</div><div class="stat-label">Mean WA (± 7.29)</div>
+                <div class="stat-val green" style="margin-top:16px;">62.27%</div><div class="stat-label">Mean UA (± 8.18)</div>
+                <p style="margin-top:20px; font-size:0.9rem; color:var(--text-muted);">Đánh giá nghiêm ngặt, bao phủ toàn bộ biến thiên giọng nói của 10 diễn viên.</p>
+            </div>
+        </div>
+        <div class="card card-orange anim anim-d3">
+            <h3>Nhận xét chuyên sâu</h3>
+            <ul>
+                <li><strong>Tính cá nhân hóa:</strong> Độ lệch chuẩn (Std) 7-8% chứng minh SER cực kỳ nhạy cảm với phong cách biểu đạt cá nhân (Ví dụ Speaker Session 1 rất dễ đoán, Speaker Session 5 lại rất khó).</li>
+                <li><strong>Hạn chế thí nghiệm:</strong> Giao thức hiện tại cố định Val=Nữ, Test=Nam tạo ra một sự thiên lệch giới tính nhất định. Cần áp dụng giao thức Leave-One-Session-Out chuẩn trong tương lai.</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SLIDE 19: KẾT LUẬN ==================== -->
+<div class="slide" data-slide="18">
+    <div class="content">
+        <h2 class="anim flex-center">Chương 5: Kết Luận</h2>
+        <div class="section-line center anim anim-d1"></div>
+        <div class="grid-3 anim anim-d2" style="margin-bottom:24px;">
+            <div class="card stat-card card-green">
+                <div class="stat-val green">+29.7%</div>
+                <div class="stat-label">WA Cải thiện<br>(So với Baseline)</div>
+            </div>
+            <div class="card stat-card card-navy">
+                <div class="stat-val">+48.2%</div>
+                <div class="stat-label">UA Cải thiện<br>(So với Baseline)</div>
+            </div>
+            <div class="card stat-card card-orange">
+                <div class="stat-val orange">↓93%</div>
+                <div class="stat-label">Tối ưu Tham Số<br>(Từ 57M xuống 4M)</div>
+            </div>
+        </div>
+        <div class="card card-navy anim anim-d3">
+            <h3>Đóng Góp Của Từng Kỹ Thuật Đề Xuất</h3>
+            <div class="table-container" style="box-shadow:none; border:none; margin:10px 0 0 0;">
+                <table style="font-size:0.95rem;">
+                    <tr><th>Phương pháp đề xuất</th><th>Vai trò giải quyết vấn đề</th><th>Mức độ đóng góp (UA)</th></tr>
+                    <tr><td><strong>1. Cắt bỏ lớp FC (GAP)</strong></td><td>Triệt tiêu Overfitting cực đoan</td><td class="up">Cốt lõi (~40%)</td></tr>
+                    <tr><td><strong>2. Focal Loss</strong></td><td>Trị tận gốc việc học vẹt lớp Neutral đa số</td><td class="up">Rất mạnh (~10%)</td></tr>
+                    <tr><td><strong>3. EMix-S Augmentation</strong></td><td>Gia tăng dữ liệu, làm rõ ranh giới cảm xúc</td><td class="up">Tốt (~6%)</td></tr>
+                    <tr><td><strong>4. EfficientNet Architecture</strong></td><td>Tối ưu hiệu năng / Số lượng tham số</td><td class="up">Đáng kể (~3%)</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SLIDE 20: HẠN CHẾ & TƯƠNG LAI ==================== -->
+<div class="slide" data-slide="19">
+    <div class="content">
+        <h2 class="anim">Hạn Chế & Định Hướng Tương Lai</h2>
+        <div class="section-line anim anim-d1"></div>
+        <div class="grid-2">
+            <div class="anim anim-d2">
+                <div class="card card-red" style="height:100%;">
+                    <h3 style="color:var(--acc-red);">⚠️ Những Hạn Chế Hiện Tại</h3>
+                    <ul style="margin-top:16px;">
+                        <li><strong>Dữ liệu đơn lẻ:</strong> Chỉ mới kiểm chứng trên tập IEMOCAP (tiếng Anh), chưa rõ hiệu năng trên các ngôn ngữ khác (tiếng Việt).</li>
+                        <li><strong>Đặc trưng âm học:</strong> Mới khai thác Log-Spectrogram, bỏ lỡ kho thông tin từ MFCC, Pitch contour.</li>
+                        <li><strong>Đơn phương thức:</strong> Mới chỉ dùng âm thanh, chưa kết hợp text hoặc video có sẵn.</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="anim anim-d3">
+                <div class="card card-green" style="height:100%;">
+                    <h3 style="color:var(--acc-green);">🚀 Định Hướng Phát Triển</h3>
+                    <ul style="margin-top:16px;">
+                        <li><strong style="color:var(--text-heading);">Mô hình hiện đại:</strong> Tích hợp cơ chế Attention, Transformers hoặc dùng các mô hình âm thanh khổng lồ pre-trained như <strong>Wav2Vec 2.0, HuBERT</strong>.</li>
+                        <li><strong style="color:var(--text-heading);">Đa phương thức (Multimodal):</strong> Hợp nhất âm thanh và văn bản (Text Transcription) qua cơ chế Cross-Modal Attention.</li>
+                        <li><strong style="color:var(--text-heading);">Bản địa hóa:</strong> Xây dựng bộ dữ liệu cảm xúc giọng nói Tiếng Việt và tối ưu mô hình cho ứng dụng thực tế.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== SLIDE 21: Q&A ==================== -->
+<div class="slide cover-slide" data-slide="20" style="background: var(--pnk-navy); color: white;">
+    <!-- Nền trang phục vụ màu navy để cảm ơn -->
+    <div class="ambient-bg" style="opacity:0.3;">
+        <div class="blob blob-1" style="background:var(--pnk-orange);"></div>
+    </div>
+    <div class="content flex-center" style="z-index: 10;">
+        <img src="pnk.jpg" alt="Phenikaa" class="cover-logo anim" style="background: white; padding: 10px; border-radius: 12px; width: 140px;">
+        
+        <div class="cover-title anim anim-d1" style="color:white; font-size: 3.8rem; margin: 20px 0;">Cảm Ơn Quý Thầy Cô<br>& Các Bạn!</div>
+        
+        <p class="anim anim-d2" style="font-size: 1.2rem; color: rgba(255,255,255,0.8); max-width: 600px; margin-bottom: 40px;">
+            Đã theo dõi và lắng nghe phần trình bày của nhóm.<br>
+            Đặc biệt gửi lời cảm ơn sâu sắc đến <strong style="color:var(--pnk-orange-light);">Ts. Nguyễn Thị Thúy An</strong>.
+        </p>
+
+        <div class="cover-badge anim anim-d3" style="background: white; color: var(--pnk-navy); font-size: 1.5rem; padding: 12px 40px; box-shadow: 0 10px 30px rgba(0,0,0,0.3);">
+            Q & A
+        </div>
+    </div>
+</div>
+
+</div><!-- /presentation -->
+
+<!-- ==================== BOTTOM NAVIGATION ==================== -->
+<div class="navbar">
+    <button class="nav-btn" id="prevBtn" onclick="nav(-1)">◀ &nbsp;Trước</button>
+    
+    <div class="progress-container">
+        <div class="slide-counter">Slide <span id="cur">1</span> / <span id="tot">21</span></div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+    
+    <button class="nav-btn" id="nextBtn" onclick="nav(1)">Tiếp &nbsp;▶</button>
+</div>
+
+<!-- SCRIPT -->
+<script>
+    const slides = document.querySelectorAll('.slide');
+    const N = slides.length;
+    let cur = 0;
+
+    // Minimap
+    const minimapEl = document.getElementById('minimap');
+    for (let i = 0; i < N; i++) {
+        const d = document.createElement('div');
+        d.className = 'dot' + (i === 0 ? ' active' : '');
+        d.onclick = () => go(i);
+        d.title = `Slide ${i + 1}`;
+        minimapEl.appendChild(d);
+    }
+    document.getElementById('tot').textContent = N;
+
+    function go(idx) {
+        if (idx < 0 || idx >= N) return;
+        
+        // Remove animation classes from previous slide
+        slides[cur].querySelectorAll('.anim').forEach(el => {
+            el.style.animation = 'none';
+        });
+        
+        slides[cur].classList.remove('active');
+        cur = idx;
+        slides[cur].classList.add('active');
+
+        // Retrigger animations for new slide
+        slides[cur].querySelectorAll('.anim').forEach(el => {
+            el.offsetHeight; // force reflow
+            el.style.animation = '';
+        });
+
+        // Update UI
+        document.getElementById('cur').textContent = cur + 1;
+        document.getElementById('prevBtn').disabled = (cur === 0);
+        document.getElementById('nextBtn').disabled = (cur === N - 1);
+        document.getElementById('progressFill').style.width = ((cur + 1) / N * 100) + '%';
+        
+        // Update Minimap
+        minimapEl.querySelectorAll('.dot').forEach((d, i) => {
+            d.classList.toggle('active', i === cur);
+        });
+    }
+
+    function nav(dir) { go(cur + dir); }
+
+    // Keyboard bindings
+    document.addEventListener('keydown', e => {
+        if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); nav(1); }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); nav(-1); }
+        else if (e.key === 'Home') { e.preventDefault(); go(0); }
+        else if (e.key === 'End') { e.preventDefault(); go(N - 1); }
+    });
+
+    // Touch swipe support
+    let touchStartX = 0;
+    document.addEventListener('touchstart', e => touchStartX = e.changedTouches[0].screenX, {passive: true});
+    document.addEventListener('touchend', e => {
+        const dx = touchStartX - e.changedTouches[0].screenX;
+        if (Math.abs(dx) > 50) nav(dx > 0 ? 1 : -1);
+    }, {passive: true});
+
+    // Init
+    go(0);
+</script>
+
+</body>
+</html>

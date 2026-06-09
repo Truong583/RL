@@ -1,0 +1,74 @@
+% ============================================================
+% CHƯƠNG 1: TỔNG QUAN
+% ============================================================
+\chapter{Tổng quan}
+\label{chap:introduction}
+
+\section{Đặt vấn đề}
+\label{sec:problem}
+
+Cảm xúc đóng vai trò quan trọng trong giao tiếp giữa con người. Bên cạnh nội dung ngôn ngữ, giọng nói mang theo các dấu hiệu cảm xúc tinh tế thông qua cao độ (pitch), cường độ (energy), tốc độ nói (speech rate) và chất lượng giọng (voice quality). Việc nhận dạng tự động cảm xúc từ giọng nói -- gọi tắt là \textbf{SER (Speech Emotion Recognition)} -- là một lĩnh vực nghiên cứu đang thu hút sự quan tâm lớn trong cộng đồng khoa học, với nhiều ứng dụng thực tiễn trong các lĩnh vực:
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Chăm sóc sức khỏe tâm thần:} Phát hiện sớm các dấu hiệu trầm cảm, lo âu thông qua phân tích giọng nói bệnh nhân.
+    \item \textbf{Hệ thống tổng đài tự động (Call Center):} Nhận biết cảm xúc khách hàng để điều chỉnh phản hồi phù hợp, nâng cao trải nghiệm người dùng.
+    \item \textbf{Trợ lý ảo thông minh:} Giúp các hệ thống AI như Alexa, Siri, Google Assistant phản hồi tự nhiên hơn.
+    \item \textbf{An ninh và giám sát:} Phát hiện trạng thái bất thường (tức giận, sợ hãi) trong các cuộc gọi khẩn cấp.
+    \item \textbf{Giáo dục và đào tạo:} Đánh giá trạng thái cảm xúc của học sinh trong quá trình học trực tuyến.
+\end{itemize}
+
+Tuy nhiên, bài toán SER đặt ra nhiều thách thức kỹ thuật đáng kể:
+\begin{enumerate}[noitemsep]
+    \item \textbf{Sự mất cân bằng dữ liệu:} Trong thực tế, phân bố cảm xúc rất không đều. Cảm xúc \textit{Neutral} (bình thường) thường chiếm đa số, trong khi cảm xúc \textit{Happiness} (vui vẻ) hoặc \textit{Anger} (tức giận) có số lượng mẫu rất ít.
+    \item \textbf{Sự tương đồng âm học giữa các cảm xúc:} Một số cặp cảm xúc như \textit{Neutral -- Sadness} có đặc tính âm học rất giống nhau (cùng thuộc nhóm low arousal), gây khó khăn cho việc phân biệt.
+    \item \textbf{Tính phụ thuộc vào người nói:} Mỗi cá nhân có cách biểu đạt cảm xúc khác nhau, đòi hỏi mô hình phải có khả năng tổng quát hóa cao.
+\end{enumerate}
+
+\section{Mục tiêu đồ án}
+\label{sec:objectives}
+
+\subsection{Mục tiêu tổng quát}
+
+Nghiên cứu, đánh giá các hạn chế của mô hình nhận dạng cảm xúc giọng nói (SER) hiện tại dựa trên mạng AlexNet và hàm lỗi Cross Entropy trước vấn đề mất cân bằng dữ liệu và đặc tính âm học tương đồng. Từ đó, đề xuất và thực hiện cải tiến hệ thống bằng các kỹ thuật:
+\begin{itemize}[noitemsep]
+    \item Tăng cường dữ liệu hiện đại (EMix Augmentation).
+    \item Thay thế bằng các kiến trúc học sâu tiên tiến (Transfer Learning: ResNet, DenseNet, EfficientNet, MobileNet).
+    \item Áp dụng hàm lỗi Focal Loss.
+\end{itemize}
+nhằm nâng cao độ chính xác tổng thể cũng như độ bền bỉ (robustness) của mô hình trên môi trường đánh giá độc lập người nói (\textit{Speaker-Independent}).
+
+\subsection{Mục tiêu cụ thể}
+
+\begin{enumerate}[noitemsep]
+    \item Phân tích chi tiết bộ dữ liệu IEMOCAP và quy trình tiền xử lý dữ liệu.
+    \item Xây dựng mô hình baseline sử dụng AlexNet + Cross Entropy Loss.
+    \item Cải tiến kiến trúc mô hình bằng Transfer Learning với 5 kiến trúc CNN khác nhau.
+    \item Triển khai hàm lỗi Focal Loss để giải quyết vấn đề mất cân bằng dữ liệu.
+    \item Triển khai kỹ thuật tăng cường dữ liệu EMix (EMix-S, EMix-N, EMix-NS).
+    \item Thực hiện Ablation Study để đánh giá đóng góp của từng kỹ thuật.
+    \item Đánh giá thống kê mô hình tốt nhất qua quy trình đánh giá chéo 5-Fold theo phiên hội thoại.
+\end{enumerate}
+
+\section{Phạm vi nghiên cứu}
+\label{sec:scope}
+
+\begin{itemize}[noitemsep]
+    \item \textbf{Bộ dữ liệu:} IEMOCAP (Interactive Emotional Dyadic Motion Capture) -- USC, 2008.
+    \item \textbf{Dữ liệu sử dụng:} Chỉ sử dụng kênh âm thanh (audio), loại hội thoại ngẫu hứng (improvised).
+    \item \textbf{Số lớp cảm xúc:} 4 lớp -- Anger (Tức giận), Sadness (Buồn bã), Happiness (Vui vẻ), Neutral (Bình thường).
+    \item \textbf{Đặc trưng đầu vào:} Log-Spectrogram (200 băng tần $\times$ 300 khung thời gian).
+    \item \textbf{Framework:} PyTorch 1.6+ \cite{paszke2019} trên Python 3.10.
+    \item \textbf{Phần cứng:} NVIDIA GeForce RTX 3060 (12GB VRAM).
+\end{itemize}
+
+\section{Cấu trúc báo cáo}
+\label{sec:report_structure}
+
+Báo cáo được trình bày gồm 5 chương:
+\begin{itemize}[noitemsep]
+    \item \textbf{Chương 1 -- Tổng quan:} Giới thiệu bài toán, mục tiêu và phạm vi nghiên cứu.
+    \item \textbf{Chương 2 -- Cơ sở lý thuyết:} Trình bày nền tảng về xử lý tín hiệu âm thanh, mạng CNN, Transfer Learning, Focal Loss và kỹ thuật EMix.
+    \item \textbf{Chương 3 -- Phương pháp đề xuất:} Mô tả chi tiết kiến trúc hệ thống, quy trình tiền xử lý và huấn luyện mô hình.
+    \item \textbf{Chương 4 -- Thực nghiệm và kết quả:} Trình bày kết quả thực nghiệm, phân tích và so sánh các mô hình.
+    \item \textbf{Chương 5 -- Kết luận và hướng phát triển:} Tóm tắt kết quả, đóng góp và đề xuất hướng phát triển.
+\end{itemize}

@@ -1,0 +1,206 @@
+% ============================================================
+% CHƯƠNG 2: CƠ SỞ LÝ THUYẾT
+% ============================================================
+\chapter{Cơ sở lý thuyết}
+\label{chap:theory}
+
+\section{Tổng quan về nhận dạng cảm xúc giọng nói}
+\label{sec:ser_overview}
+
+Nhận dạng cảm xúc giọng nói (Speech Emotion Recognition -- SER) là bài toán phân loại trạng thái cảm xúc của người nói dựa trên tín hiệu âm thanh \cite{el2011, schuller2018}. Quá trình này bao gồm ba bước chính: (1) thu thập và tiền xử lý tín hiệu âm thanh, (2) trích xuất đặc trưng (feature extraction), và (3) phân loại cảm xúc bằng mô hình học máy hoặc học sâu.
+
+Các hệ thống SER hiện đại thường sử dụng đặc trưng dạng phổ (spectral features) kết hợp với mạng nơ-ron sâu (DNN/CNN) để đạt hiệu suất cao. Cách tiếp cận phổ biến nhất là chuyển đổi tín hiệu âm thanh thành dạng biểu diễn hình ảnh (spectrogram) rồi áp dụng các kỹ thuật thị giác máy tính (computer vision) để phân loại.
+
+\section{Xử lý tín hiệu âm thanh số}
+\label{sec:signal_processing}
+
+\subsection{Tín hiệu âm thanh và lấy mẫu}
+
+Âm thanh là sóng cơ học lan truyền trong không khí. Khi số hóa, tín hiệu liên tục được lấy mẫu (sampling) tại tần số cố định. Theo định lý Nyquist, tần số lấy mẫu phải gấp đôi tần số cao nhất cần ghi nhận. Trong đồ án này, tất cả các tệp âm thanh được chuẩn hóa về tần số lấy mẫu $f_s = 16\,\text{kHz}$.
+
+\subsection{Bộ lọc tiền nhấn (Pre-emphasis Filter)}
+
+Bộ lọc tiền nhấn là bộ lọc thông cao bậc nhất, có tác dụng:
+\begin{itemize}[noitemsep]
+    \item Cân bằng phổ tần số bằng cách khuếch đại dải tần số cao.
+    \item Nhấn mạnh các phụ âm và biểu cảm tinh tế của giọng nói.
+    \item Cải thiện tỉ lệ tín hiệu trên nhiễu (SNR) ở tần số cao.
+\end{itemize}
+
+Công thức toán học:
+\begin{equation}
+    y(t) = x(t) - \alpha \cdot x(t-1)
+    \label{eq:preemphasis}
+\end{equation}
+trong đó $\alpha = 0.97$ là hệ số tiền nhấn. Giá trị $\alpha$ gần 1 sẽ nhấn mạnh tần số cao hơn.
+
+\subsection{Biến đổi Fourier ngắn hạn (STFT)}
+
+Biến đổi Fourier ngắn hạn (Short-Time Fourier Transform -- STFT) là phương pháp phân tích tín hiệu theo cả miền thời gian và miền tần số. Tín hiệu được chia thành các khung (frame) ngắn, mỗi khung được nhân với hàm cửa sổ rồi thực hiện biến đổi Fourier rời rạc (DFT):
+
+\begin{equation}
+    X(m, k) = \sum_{n=0}^{L-1} x_{\text{padded}}(n + mH) \cdot e^{-j2\pi kn/N}
+    \label{eq:stft}
+\end{equation}
+Trong đó, khung tín hiệu gốc có độ dài $L$ được nhân với hàm cửa sổ Hamming $w(n)$ và thực hiện đệm thêm $N - L$ giá trị $0$ (zero-padding) để tạo thành chuỗi tín hiệu đệm $x_{\text{padded}}$ có độ dài $N$ trước khi tính toán DFT:
+\begin{equation}
+    x_{\text{padded}}(n + mH) = \begin{cases} 
+      x(n + mH) \cdot w(n) & \text{với } 0 \le n < L \\
+      0 & \text{với } L \le n < N 
+   \end{cases}
+\end{equation}
+Các ký hiệu cụ thể bao gồm:
+\begin{itemize}[noitemsep]
+    \item $m$ là chỉ số khung thời gian.
+    \item $k$ là chỉ số tần số (frequency bin, $0 \le k < N$).
+    \item $L$ là độ dài khung tín hiệu gốc (trong đồ án: $L = 640$ mẫu $\equiv 40\,\text{ms}$).
+    \item $N$ là độ dài cửa sổ FFT (trong đồ án: $N = 800$ điểm).
+    \item $H$ là bước trượt (hop length, trong đồ án: $H = 160$ mẫu $\equiv 10\,\text{ms}$).
+    \item $w(n)$ là hàm cửa sổ Hamming.
+\end{itemize}
+
+Các tham số STFT được cấu hình trong đồ án:
+\begin{table}[H]
+\centering
+\caption{Cấu hình tham số STFT}
+\label{tab:stft_params}
+\begin{tabular}{lll}
+\toprule
+\textbf{Tham số} & \textbf{Giá trị} & \textbf{Mô tả} \\
+\midrule
+Window type & Hamming & Hàm cửa sổ \\
+Window length & 40 ms (640 mẫu) & Độ dài mỗi khung \\
+Hop length & 10 ms (160 mẫu) & Bước trượt giữa các khung \\
+N\_FFT & 800 điểm & Số điểm FFT \\
+N\_freq & 200 & Số băng tần số giữ lại \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Log-Spectrogram}
+
+Phổ biên độ thu được từ STFT được chuyển sang thang đo logarit (decibel) để mô phỏng cách tai người cảm nhận âm lượng:
+
+\begin{equation}
+    S_{\text{dB}}(m, k) = 20 \cdot \log_{10}\left(|X(m, k)|\right)
+    \label{eq:logspec}
+\end{equation}
+
+Chỉ giữ lại \textbf{200 băng tần số thấp nhất} (trong số 401 băng tần của STFT), vì dải tần số dưới $4\,\text{kHz}$ chứa hầu hết thông tin ngữ điệu cảm xúc của con người. Kết quả là một ma trận $200 \times T$ cho mỗi câu nói, trong đó $T$ phụ thuộc vào thời lượng câu nói.
+
+
+\section{Mạng nơ-ron tích chập (CNN)}
+\label{sec:cnn}
+
+\subsection{Kiến trúc tổng quát}
+
+Mạng nơ-ron tích chập (Convolutional Neural Network -- CNN) là loại mạng nơ-ron sâu được thiết kế để xử lý dữ liệu dạng lưới (grid-like data) như ảnh hoặc spectrogram. Kiến trúc cơ bản gồm:
+
+\begin{enumerate}[noitemsep]
+    \item \textbf{Lớp tích chập (Convolutional Layer):} Áp dụng các bộ lọc (kernel/filter) trượt trên ảnh đầu vào để trích xuất đặc trưng cục bộ.
+    \item \textbf{Lớp gộp (Pooling Layer):} Giảm kích thước không gian của đặc trưng, thường dùng Max Pooling hoặc Average Pooling.
+    \item \textbf{Lớp kết nối đầy đủ (Fully Connected Layer):} Kết hợp các đặc trưng trích xuất để đưa ra quyết định phân loại.
+\end{enumerate}
+
+\subsection{AlexNet}
+
+AlexNet \cite{krizhevsky2012} là kiến trúc CNN đột phá, gồm 5 lớp tích chập và 3 lớp kết nối đầy đủ. Trong đồ án, AlexNet được sử dụng làm mô hình baseline với hai biến thể:
+
+\begin{itemize}[noitemsep]
+    \item \textbf{AlexNet Finetuning:} Giữ nguyên kiến trúc gốc, chỉ thay đổi lớp FC cuối cùng. Tổng tham số: 57.02M.
+    \item \textbf{AlexNet GAP:} Thay thế 3 lớp FC bằng Global Average Pooling + $1\times1$ Convolution. Tổng tham số: 2.47M -- giảm 96\% so với bản gốc.
+\end{itemize}
+
+
+\section{Transfer Learning}
+\label{sec:transfer_learning}
+
+Transfer Learning là kỹ thuật tận dụng kiến thức đã học từ một tác vụ (thường là ImageNet \cite{deng2009}) để áp dụng cho tác vụ mới. Trong đồ án, các mô hình CNN được khởi tạo bằng trọng số pre-trained trên ImageNet, sau đó fine-tune trên dữ liệu IEMOCAP.
+
+\subsection{ResNet-18}
+
+ResNet \cite{he2016} giới thiệu kết nối tắt (skip connection / residual connection) cho phép gradient lan truyền ngược trực tiếp qua nhiều lớp, giải quyết vấn đề gradient vanishing:
+\begin{equation}
+    \mathbf{y} = \mathcal{F}(\mathbf{x}, \{W_i\}) + \mathbf{x}
+    \label{eq:residual}
+\end{equation}
+ResNet-18 có 18 lớp trọng số với tổng 11.18M tham số.
+
+\subsection{DenseNet-121}
+
+DenseNet \cite{huang2017} sử dụng liên kết dày đặc (dense connection) -- mỗi lớp nhận đầu vào từ tất cả các lớp trước đó:
+\begin{equation}
+    \mathbf{x}_l = H_l\left([\mathbf{x}_0, \mathbf{x}_1, \ldots, \mathbf{x}_{l-1}]\right)
+    \label{eq:densenet}
+\end{equation}
+DenseNet-121 có 121 lớp với tổng 6.96M tham số, giúp khai thác triệt để đặc trưng ở mọi cấp độ.
+
+\subsection{EfficientNet-B0}
+
+EfficientNet \cite{tan2019} tối ưu hóa đồng thời ba chiều: độ sâu (depth), chiều rộng (width) và độ phân giải (resolution) thông qua hệ số compound scaling:
+\begin{equation}
+    \text{depth}: d = \alpha^\phi, \quad \text{width}: w = \beta^\phi, \quad \text{resolution}: r = \gamma^\phi
+    \label{eq:efficientnet}
+\end{equation}
+với ràng buộc $\alpha \cdot \beta^2 \cdot \gamma^2 \approx 2$. EfficientNet-B0 ($\phi=1$) có 4.01M tham số -- đạt hiệu năng cao nhất trong đồ án với số tham số nhỏ.
+
+\subsection{MobileNet-V2}
+
+MobileNet-V2 \cite{sandler2018} sử dụng tích chập tách biệt theo chiều sâu (depthwise separable convolution) và khối nghịch đảo residual (inverted residual block) để giảm mạnh số phép tính. Với chỉ 2.23M tham số, MobileNet-V2 phù hợp cho các ứng dụng nhúng trên thiết bị di động.
+
+
+\section{Hàm lỗi Focal Loss}
+\label{sec:focal_loss}
+
+Hàm lỗi Cross Entropy truyền thống:
+\begin{equation}
+    \text{CE}(p_t) = -\log(p_t)
+    \label{eq:ce}
+\end{equation}
+xử lý mọi mẫu như nhau, dẫn đến mô hình bị chi phối bởi lớp đa số.
+
+Focal Loss \cite{lin2017} giải quyết vấn đề này bằng cách thêm hệ số điều chỉnh $(1 - p_t)^\gamma$:
+\begin{equation}
+    \text{FL}(p_t) = -\alpha_t \cdot (1 - p_t)^\gamma \cdot \log(p_t)
+    \label{eq:focal}
+\end{equation}
+trong đó:
+\begin{itemize}[noitemsep]
+    \item $p_t$: Xác suất dự đoán đúng lớp thực tế.
+    \item $\gamma \geq 0$: Hệ số tập trung (focusing parameter). Giá trị $\gamma = 2.0$ được sử dụng trong đồ án.
+    \item $\alpha_t$: Hệ số cân bằng lớp. Cần lưu ý rằng trong bài báo gốc của Lin và cộng sự \cite{lin2017}, Focal Loss được thiết kế cho bài toán phân loại nhị phân với $\alpha \in [0, 1]$ là một siêu tham số cố định được điều chỉnh thủ công. Để phù hợp với bài toán phân loại đa lớp thực tế trong đồ án này, hệ số $\alpha_t$ được triển khai dưới dạng một cơ chế gán trọng số lớp động (class weighting scheme) dựa trên nghịch đảo tần suất của từng lớp trong tập huấn luyện:
+    \begin{equation}
+        \alpha_c = \frac{N_{\text{total}}}{C \times N_c}
+    \end{equation}
+    với $N_c$ là số mẫu của lớp $c$, $C$ là tổng số lớp ($C = 4$), và $N_{\text{total}}$ là tổng số mẫu của tất cả các lớp trong tập huấn luyện.
+\end{itemize}
+
+Khi $\gamma > 0$, loss cho các mẫu đã phân loại đúng (có $p_t$ cao) bị giảm mạnh, buộc mô hình tập trung vào các mẫu khó (hard examples) -- thường nằm ở các lớp thiểu số.
+
+
+\section{Kỹ thuật tăng cường dữ liệu EMix}
+\label{sec:emix}
+
+EMix (Emotion-aware Mixup) là kỹ thuật tăng cường dữ liệu dựa trên MixUp \cite{zhang2018}, được thiết kế đặc biệt cho bài toán SER. Thay vì trộn ngẫu nhiên hai mẫu bất kỳ, EMix trộn có chiến lược dựa trên nhãn cảm xúc:
+
+\subsection{EMix-S (Same-class Mixup)}
+
+Trộn hai mẫu \textbf{cùng nhãn cảm xúc} để củng cố ranh giới phân loại:
+\begin{equation}
+    \tilde{x}_i = \lambda \cdot x_i + (1 - \lambda) \cdot x_j, \quad \text{với } y_i = y_j, \quad \lambda \sim U(0, 1)
+    \label{eq:emix_s}
+\end{equation}
+Nhãn đầu ra giữ nguyên: $\tilde{y}_i = y_i$.
+
+\subsection{EMix-N (Neutral Mixup)}
+
+Trộn mẫu cảm xúc mục tiêu với mẫu Neutral như một dạng nhiễu nền, giữ nguyên nhãn mục tiêu:
+\begin{equation}
+    \tilde{x}_i = \lambda \cdot x_i + (1 - \lambda) \cdot x_{\text{neu}}, \quad \lambda \sim U(0.5, 1.0)
+    \label{eq:emix_n}
+\end{equation}
+Hệ số $\lambda \geq 0.5$ đảm bảo đặc trưng cảm xúc mục tiêu vẫn chiếm ưu thế.
+
+\subsection{EMix-NS (Combined)}
+
+Kết hợp cả hai phương pháp trên. Với mỗi mini-batch, ngẫu nhiên chọn EMix-N hoặc EMix-S với xác suất bằng nhau ($p = 0.5$).

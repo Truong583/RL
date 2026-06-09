@@ -1,0 +1,43 @@
+% ============================================================
+% CHƯƠNG 3: PHƯƠNG PHÁP ĐỀ XUẤT
+% ============================================================
+\chapter{Phương pháp đề xuất}
+\label{chap:methodology}
+
+Để có thể so sánh công bằng năng lực của IL và RL, chúng tôi thiết kế một kiến trúc mạng Neural đồng nhất. Cả hai quy trình học đều sử dụng chung lớp kiến trúc hạt nhân mang tên \textit{Pointer Network}.
+
+\section{Kiến trúc cốt lõi: Pointer-style Attention Network}
+Mạng Nơ-ron truyền thống (như CNN hay RNN) bị cố định số lượng nơ-ron đầu ra, do đó không thể áp dụng cho bài toán TSP nơi mà kích thước đầu ra thay đổi theo từng bài toán (đồ thị N đỉnh cần N quyết định). Vấn đề này được giải quyết trọn vẹn bằng cơ chế \textbf{Pointer Network}.
+Kiến trúc bao gồm 2 phần chính:
+\begin{enumerate}
+    \item \textbf{Mô-đun Nhúng (Embedding):} Đồ thị đầu vào chứa ma trận tọa độ $N \times 2$. Đầu tiên, tọa độ $(x, y)$ của mỗi thành phố được phóng chiếu lên không gian vector nhiều chiều (ví dụ 128 chiều) thông qua một lớp Linear $W_{embed}$. Sau đó, tín hiệu được tinh lọc qua một lớp Feed Forward Network (FFN) kết hợp với đường tắt (Skip-connection) và ReLU activation để tăng cường tính phi tuyến, tạo ra ma trận đặc trưng $H \in \mathbb{R}^{N \times D}$.
+    \item \textbf{Mô-đun Trích xuất Đặc trưng Ngữ cảnh (Context/Attention):} Tại mỗi bước $t$, khi tác tử đang đứng ở thành phố hiện tại $c$, hệ thống lấy đặc trưng của $c$ làm vector truy vấn (Query $q$). Đặc trưng của tất cả các thành phố trong mạng lưới đóng vai trò là Khóa (Key $K$). 
+    Điểm tương đồng (Logits) giữa vị trí hiện tại và các thành phố khác được tính bằng tích vô hướng:
+    \begin{equation}
+        u_j = q \cdot K_j^T / \sqrt{D}
+    \end{equation}
+    \item \textbf{Cơ chế Che khuất (Masking):} Đây là kỹ thuật sống còn cho TSP. Để đảm bảo chu trình khép kín không đi lặp lại một thành phố, một mảng Mask nhị phân được duy trì. Nếu thành phố $j$ đã được thăm, $u_j$ sẽ bị ép về $-\infty$. Cuối cùng, hàm Softmax được áp dụng lên mảng $u$ để tạo ra phân phối xác suất hợp lệ chọn thành phố tiếp theo.
+\end{enumerate}
+
+\section{Môi trường Huấn luyện (Environment)}
+Thay vì sử dụng thư viện OpenAI Gym cơ bản (chỉ chạy đơn luồng trên CPU), chúng tôi đã lập trình một môi trường \textit{Vectorized Environment} bằng PyTorch. Môi trường này duy trì hàng nghìn đồ thị TSP cùng lúc trong một Tensor đa chiều trên GPU. 
+Trạng thái (State) bao gồm: tọa độ các thành phố, một mảng boolean đánh dấu các nút đã thăm, và chỉ số của nút hiện tại. Hành động (Action) là chỉ số của đỉnh tiếp theo. Mỗi khi nhận một Action Tensor, môi trường song song cập nhật vị trí hiện tại, lật bit trong mảng Mask, và kiểm tra điều kiện kết thúc (khi tất cả các bit mask đều bật).
+
+\section{Thiết lập Đường ống Học Bắt Chước (Imitation Pipeline)}
+Quá trình diễn ra như sau:
+\begin{itemize}
+    \item Sinh $B$ đồ thị ngẫu nhiên.
+    \item Gọi hàm chạy giải thuật \texttt{Nearest Neighbor} trên CPU để thu thập "nhãn" chuyên gia: Các chuỗi hành động tối ưu cục bộ.
+    \item Phân rã chuỗi hành động thành các cặp dữ liệu con: (State ở bước $t$, Action ở bước $t$).
+    \item Đưa tập State vào mạng Pointer Network để lấy ra logits phân phối. Dùng hàm \texttt{CrossEntropyLoss} so sánh với Action thực tế của chuyên gia.
+    \item Lặp lại trên hàng nghìn epoch để mô hình nội suy chiến lược.
+\end{itemize}
+
+\section{Thiết lập Đường ống Học Tăng Cường (RL Pipeline)}
+Để mạng tự học mà không cần chuyên gia:
+\begin{itemize}
+    \item Ở mỗi tập (Episode), đưa cùng một mẻ $B$ đồ thị qua mạng lưới 2 lần song song.
+    \item \textbf{Rollout lần 1 (Sampling):} Tại mỗi bước, mạng lấy mẫu (Sample) thành phố tiếp theo dựa trên phân phối xác suất. Tính tổng độ dài chu trình sinh ra $L_{sample}$. Tính toán và lưu giữ mảng log xác suất đã chọn $\log p$.
+    \item \textbf{Rollout lần 2 (Greedy Baseline):} Cũng cùng lô đồ thị đó, mạng chọn hành động mang tính chất "tham lam" nhất (thành phố có xác suất cao nhất tại mỗi bước $\argmax$). Tính tổng độ dài chu trình sinh ra $L_{greedy}$. Cụm này không cần lưu gradient để tiết kiệm VRAM.
+    \item \textbf{Cập nhật trọng số:} Tính hàm Loss: $\mathcal{L} = (L_{sample} - L_{greedy}) \times \log p$. Áp dụng thuật toán Adam Optimizer để backpropagation. Một hạng tử Entropy cũng được trừ vào hàm Loss để ngăn chặn mô hình hội tụ quá sớm vào một cấu hình (Khuyến khích Explore).
+\end{itemize}
